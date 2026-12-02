@@ -1,0 +1,90 @@
+{
+  "selected_config": {
+    "alpha": 0.75,
+    "beta": 0.35,
+    "dup_thresh": 0.76,
+    "cross_dup_thresh": 0.9,
+    "lex_congruence_tau": 0.5,
+    "bridge_weight": 0.38,
+    "gamma_0": 0.1,
+    "lambda_c": 0.45,
+    "shortlist_kp": 16,
+    "min_sentences": 3,
+    "max_sentences": 15,
+    "max_tokens_budget": 740,
+    "base_budget_ratio": 0.33,
+    "comp_budget_slope": 0.12,
+    "fixed_sentence_count": 5,
+    "use_title_anchor": true,
+    "use_bridge_chaining": true,
+    "use_entity_congruence": true,
+    "use_dynamic_budget": true,
+    "reordering_mode": "u_shaped",
+    "random_seed": 42
+  },
+  "grid_results": [
+    {
+      "alpha": 0.65,
+      "beta": 0.35,
+      "gamma_0": 0.1,
+      "dev_em": 51.0,
+      "dev_f1": 58.69,
+      "dev_tokens": 496.0,
+      "utility": 58.685
+    },
+    {
+      "alpha": 0.65,
+      "beta": 0.45,
+      "gamma_0": 0.1,
+      "dev_em": 51.33,
+      "dev_f1": 59.22,
+      "dev_tokens": 494.6,
+      "utility": 59.219
+    },
+    {
+      "alpha": 0.75,
+      "beta": 0.35,
+      "gamma_0": 0.1,
+      "dev_em": 52.0,
+      "dev_f1": 59.56,
+      "dev_tokens": 491.8,
+      "utility": 59.565
+    },
+    {
+      "alpha": 0.82,
+      "beta": 0.3,
+      "gamma_0": 0.1,
+      "dev_em": 51.33,
+      "dev_f1": 59.12,
+      "dev_tokens": 491.1,
+      "utility": 59.121
+    },
+    {
+      "alpha": 0.82,
+      "beta": 0.45,
+      "gamma_0": 0.1,
+      "dev_em": 51.0,
+      "dev_f1": 58.29,
+      "dev_tokens": 487.3,
+      "utility": 58.289
+    },
+    {
+      "alpha": 0.82,
+      "beta": 0.45,
+      "gamma_0": 0.16,
+      "dev_em": 51.33,
+      "dev_f1": 58.28,
+      "dev_tokens": 466.8,
+      "utility": 58.283
+    },
+    {
+      "alpha": 0.9,
+      "beta": 0.45,
+      "gamma_0": 0.1,
+      "dev_em": 50.0,
+      "dev_f1": 57.61,
+      "dev_tokens": 483.7,
+      "utility": 57.606
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+\section{实验设置}\label{sec:setup}
+
+\subsection{基准数据集与防数据泄漏评测协议}\label{sec:setup_datasets}
+
+为在排除特定领域混杂因素的前提下全面评估 QACF-RAG 跨不同推理深度的表现，本研究遵循近期标准化 RAG 评测规范~\cite{jin2025flashrag,liu2025hoprag,zhu2025chainrag}，选用国际公认的三大开放域与多跳问答基准数据集：
+\begin{enumerate}
+    \item \textbf{HotpotQA（Distractor 干扰项划分）}~\cite{liu2025hoprag}：包含需要跨越两篇维基百科条目进行推理的双跳\emph{桥接（Bridge）}与\emph{实体比较（Comparison）}问题；每条查询配有 10 篇维基百科段落（由 2 篇黄金支撑段落与 8 篇高相似度 BM25 强干扰段落混排而成，平均长度 909 词 / 约 1,486 提示词元）。
+    \item \textbf{2WikiMultiHopQA}~\cite{zhu2025chainrag}：涵盖四种细粒度多跳推理子类型——\emph{组合推理（Compositional）}、\emph{属性比较（Comparison）}、\emph{隐式推理（Inference）}与\emph{四跳桥接比较（Bridge-Comparison）}——每条查询提供 10 篇维基百科段落（平均 609 词 / 约 1,065 提示词元），包含大量同姓氏或同地域的强实体干扰项。
+    \item \textbf{TriviaQA（Wikipedia 阅读理解子集）}~\cite{jin2025flashrag}：代表长篇嘈杂维基百科实体页面上的单跳事实型问答。遵循标准 RAG 检索分块规范~\cite{ref09_xu2024recomp,ref10_hwang2025exit}，将完整维基长文档按句子边界切分为约 160 词的语义块，并对每条查询采用 Okapi BM25 检索 Top-10 文本块（平均 1,438 词 / 约 2,160 提示词元），自然引入丰富的同文档长背景噪声。
+\end{enumerate}
+
+为彻底杜绝超参数调优过程中的测试集数据泄漏，本研究执行基于固定随机种子（\texttt{seed=2026}）的严格互斥划分协议：每个基准独立抽取 \textbf{100 条验证样本}（三库完整合计 \textbf{300 条}）构成\textbf{开发集（Development Set）}，仅用于超参数网格标定；另独立抽取完全无交集的 \textbf{500 条盲测样本/数据集}（\textbf{总计 1,500 条测试查询}）构成最终\textbf{测试集（Test Set）}。所有划分文件的 SHA-256 校验值均已归档于开源代码库（\url{https://github.com/AlexSky009/QACF_RAG_Project}，访问日期：2026年12月2日）。
+
+\subsection{对比基线方法}\label{sec:setup_baselines}
+
+将 QACF-RAG 与涵盖闭卷参数化推理、粗粒度段落重排、句子级抽取、多样性重排及神经网络词元剪枝的 7 种代表性基线方法进行同台对比：
+\begin{itemize}
+    \item \textbf{B1：直接小模型闭卷生成（Direct SLM / No-RAG）}：不输入任何外部检索段落，直接衡量量化 SLM 内部参数化记忆的问答下界。
+    \item \textbf{B2：标准朴素检索增强生成（Naive Top-10 RAG）}~\cite{wang2024bestpractices}：将检索所得全部 Top-10 段落原样拼接输入 SLM，不作任何压缩或重排。
+    \item \textbf{B3：BM25 粗粒度段落重排（BM25 Chunk Top-4）}~\cite{lu2024bm25s}：在段落粒度采用 Okapi BM25 重新打分并保留前 4 个完整文本块。
+    \item \textbf{B4：BGE 交叉编码器段落重排（BGE Chunk Top-4）}~\cite{ref23_xiao2024cpack}：调用 \texttt{BAAI/\allowbreak bge-\allowbreak reranker-\allowbreak base} 对检索段落进行交叉编码精排并保留前 4 个文本块，代表当前工业界主流标准 RAG 流水线。
+    \item \textbf{B5：固定比例句子排序截取（Fixed-Ratio Sentence Top-35\%）}：将段落切分为标题锚定句后，仅按交叉编码器得分独立截取前 35\% 的句子（不含词汇融合、冗余惩罚、动态早停及 U 型重排），用于剥离验证单纯句子粒度的作用。
+    \item \textbf{B6：稠密最大边际相关性句子选择（Dense MMR 35\%）}~\cite{zhang2025lexdiversity}：在相同 35\% 保留率下，基于 \texttt{BAAI/bge-small-en-v1.5} 稠密向量执行最大边际相关性多样性选择（$\lambda_{\mathrm{MMR}} = 0.70$）。
+    \item \textbf{B7：微软 LLMLingua-2 词元级提示压缩（33\%）}~\cite{ref06_pan2024llmlingua2}：调用微软官方经 GPT-4 数据蒸馏的双向词元分类器（\texttt{llmlingua-2-bert-base-multilingual-cased-meetingbank}），设定目标压缩保留率 $\tau = 0.33$。
+\end{itemize}
+
+\subsection{边缘硬件平台、量化骨干模型与评估指标}\label{sec:setup_metrics}
+
+全部实验均在一台消费级 \textbf{Apple M6 芯片（32~GB 统一内存）MacBook Pro} 边缘工作站上 100\% 本地完成，软件环境为 macOS~27（Build~26A8425）、Python~3.11.18、PyTorch~2.15.0（启用 \texttt{mps} 硬件加速后端，FP16 精度）及 Apple MLX~0.32.5（\texttt{mlx-lm}~0.32.2）。主实验阅读器骨干模型采用 4-bit 量化的 \texttt{Qwen2.5-3B-Instruct-4bit}~\cite{qwen25_2024}。为验证 QACF-RAG 在零超参数重调条件下的跨架构即插即用泛化能力，进一步扩展评测了 \texttt{Qwen2.5-1.5B-Instruct-4bit}、\texttt{Qwen2.5-7B-Instruct-4bit} 以及跨词表架构的 \texttt{Llama-3.2-3B-Instruct-4bit}。所有模型均采用完全一致的系统指令、确定性贪心解码（$\text{temperature}=0$）及最大生成长度 \texttt{max\_tokens=20}。
+
+生成质量采用官方标准化\textbf{精确匹配率（Exact Match，EM，\%）}、词元级 \textbf{F1 分数（\%）} 以及词元边界\textbf{子串精确匹配率（Subspan Match，SubEM，\%）}~\cite{ref27_liu2024lostinmiddle} 衡量。推理效率则通过精确分词器统计的\textbf{平均输入提示词元数（Prompt Tokens）}、\textbf{词元削减率（Token Reduction，\%）}、热身稳态下的\textbf{上下文精炼延迟 $T_{\mathrm{comp}}$（ms/query）}、\textbf{SLM 生成延迟 $T_{\mathrm{gen}}$（ms/query）}、\textbf{端到端总延迟 $T_{\mathrm{total}} = T_{\mathrm{comp}} + T_{\mathrm{gen}}$（ms/query）} 以及 \textbf{Peak Metal 峰值统一内存占用（GB）} 全面刻画。QACF-RAG 与各基线间的统计显著性均通过双侧 \textbf{10,000 次配对自助重采样检验（Paired Bootstrap Resampling）}~\cite{ref29_byerly2026scfallsshort} 严格判定。

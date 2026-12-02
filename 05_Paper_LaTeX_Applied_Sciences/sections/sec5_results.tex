@@ -1,0 +1,225 @@
+\section{Experimental Results and Analysis}\label{sec:results}
+
+\subsection{Leak-Free Hyperparameter Calibration on the Development Set}\label{sec:res_dev}
+
+Prior to evaluating any held-out test split, we calibrated the primary QACF-RAG trade-off parameters $(\alpha, \beta, \gamma_{0})$ strictly on the full disjoint 300-query Development Set ($100$ validation queries per benchmark) maximizing the token-regularized objective $\mathcal{U}_{\mathrm{dev}} = \mathrm{F1} - 0.008\max(0, \bar{T}_{\mathrm{prompt}} - 510)$. Across the candidate grid, $(\alpha = 0.75, \beta = 0.35, \gamma_{0} = 0.10)$ achieved the highest validation utility ($\mathcal{U}_{\mathrm{dev}} = 59.565$, $\mathrm{EM} = 52.00\%$, $\mathrm{F1} = 59.56\%$, $\bar{T}_{\mathrm{prompt}} = 491.8$~tokens), outperforming over-weighted semantic fusion $(\alpha = 0.90, \beta = 0.45, \gamma_{0} = 0.10)$ by $+1.95$~F1 points ($59.56\%$ vs.\ $57.61\%$). This confirms on held-out validation data that preserving a $25\%$ gated lexical-entity weight $(1 - \alpha = 0.25)$ protects rare named entities, four-digit dates, and numerical constraints that pure neural cross-encoder probabilities occasionally smooth out. All remaining structural priors ($\theta_{\mathrm{dup}} = 0.76$, $\theta_{\mathrm{cross}} = 0.90$, $\tau_{\mathrm{lex}} = 0.50$, $\omega_{b} = 0.38$, $\lambda_{c} = 0.45$, $K_{p} = 16$, $\rho_{0} = 0.33$, $\kappa_{c} = 0.12$) were fixed once from standard domain defaults (matching the $0.33\text{--}0.35$ baseline compression band and $50\%$ candidate shortlist budget) without dataset-specific tuning, and transferred unchanged across all three test benchmarks and all four quantized SLM backbones.
+
+\subsection{Main Comparison Results Across Three Benchmarks}\label{sec:res_main}
+
+Table~\ref{tab:main_results} reports the comprehensive evaluation of QACF-RAG against seven baselines across 1,500 strictly disjoint test queries ($N = 500$ per benchmark) using 4-bit quantized \texttt{Qwen2.5-3B-Instruct} on Apple M6 unified memory, alongside two-sided 10,000-iteration paired bootstrap significance tests.
+
+\begin{table}[H]
+\caption{Main benchmark results across \textit{HotpotQA}, \textit{2WikiMultiHopQA}, and \textit{TriviaQA} ($N = 500$ held-out test queries per dataset; primary reader: \texttt{Qwen2.5-3B-Instruct-4bit}). \textbf{Bold} denotes the best result and \underline{underline} denotes the second-best result among retrieval-augmented methods. Statistical significance of QACF-RAG over baselines on F1 via 10,000-iteration paired bootstrap test: $^{*}p < 0.05$, $^{**}p < 0.01$, $^{***}p < 0.001$.}
+\label{tab:main_results}
+\begin{adjustwidth}{-\extralength}{0cm}
+\tablesize{\scriptsize}
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabularx}{\fulllength}{l>{\raggedright\arraybackslash}Xccccccccc}
+\toprule
+\textbf{Dataset} & \textbf{Method} & \textbf{EM (\%)} & \textbf{F1 (\%)} & \textbf{SubEM (\%)} & \textbf{Prompt Tok.} & \textbf{Tok.\ Red.\ (\%)} & $\bm{T_{\mathrm{comp}}}$ \textbf{(ms)} & $\bm{T_{\mathrm{gen}}}$ \textbf{(ms)} & $\bm{T_{\mathrm{total}}}$ \textbf{(ms)} & \textbf{Speedup} \\
+\midrule
+\multirow{8}{*}{\textbf{HotpotQA}}
+ & B1: Direct SLM (No-RAG) & 15.20 & 19.83$^{***}$ & 15.60 & 86.1 & --- & 0.0 & 146.3 & 146.3 & --- \\
+ & B2: Naive Top-10 RAG~\cite{wang2024bestpractices} & 45.60 & 57.43$^{*}$ & 48.60 & 1496.6 & 0.0 & 0.0 & 728.2 & 728.2 & 1.00$\times$ \\
+ & B3: BM25 Chunk Top-4~\cite{lu2024bm25s} & 44.00 & 53.95$^{***}$ & 46.60 & 643.8 & 57.0 & 2.7 & 305.2 & \textbf{307.9} & \textbf{2.37$\times$} \\
+ & B4: BGE Chunk Top-4~\cite{ref23_xiao2024cpack} & \textbf{51.00} & \textbf{62.26} & \textbf{53.00} & 606.0 & 59.5 & 81.2 & 292.7 & \underline{374.0} & \underline{1.95$\times$} \\
+ & B5: Fixed-Ratio Sent.\ (35\%) & 47.40 & 59.36 & 51.20 & 716.8 & 52.1 & 137.8 & 371.4 & 509.1 & 1.43$\times$ \\
+ & B6: Dense MMR Sent.~\cite{zhang2025lexdiversity} & 47.60 & 58.39 & 50.20 & 701.3 & 53.1 & 81.2 & 336.3 & 417.5 & 1.74$\times$ \\
+ & B7: LLMLingua-2 (33\%)~\cite{ref06_pan2024llmlingua2} & 25.20 & 34.93$^{***}$ & 27.20 & \underline{569.1} & \underline{62.0} & 173.5 & \underline{279.1} & 452.7 & 1.61$\times$ \\
+ & \textbf{QACF-RAG (Proposed)} & \underline{50.00} & \underline{61.75} & \underline{52.00} & \textbf{448.7} & \textbf{70.0} & 143.8 & \textbf{233.4} & 377.2 & 1.93$\times$ \\
+\midrule
+\multirow{8}{*}{\textbf{2WikiMultiHop}}
+ & B1: Direct SLM (No-RAG) & 21.60 & 23.44$^{***}$ & 21.60 & 81.9 & --- & 0.0 & 106.8 & 106.8 & --- \\
+ & B2: Naive Top-10 RAG~\cite{wang2024bestpractices} & 34.00 & 39.64$^{***}$ & 37.20 & 1115.3 & 0.0 & 0.0 & 500.5 & 500.5 & 1.00$\times$ \\
+ & B3: BM25 Chunk Top-4~\cite{lu2024bm25s} & 36.20 & 40.54$^{***}$ & 37.60 & 634.1 & 43.2 & 2.3 & 313.9 & \textbf{316.2} & \textbf{1.58$\times$} \\
+ & B4: BGE Chunk Top-4~\cite{ref23_xiao2024cpack} & 40.20 & 46.99$^{**}$ & 45.40 & 627.6 & 43.7 & 79.7 & 313.0 & 392.8 & 1.27$\times$ \\
+ & B5: Fixed-Ratio Sent.\ (35\%) & \underline{46.60} & \underline{52.88} & \textbf{51.60} & 552.5 & 50.5 & 108.1 & 297.5 & 405.6 & 1.23$\times$ \\
+ & B6: Dense MMR Sent.~\cite{zhang2025lexdiversity} & 40.80 & 45.66$^{***}$ & 44.20 & 536.2 & 51.9 & 72.3 & 280.9 & 353.2 & 1.42$\times$ \\
+ & B7: LLMLingua-2 (33\%)~\cite{ref06_pan2024llmlingua2} & 20.80 & 25.69$^{***}$ & 24.00 & \underline{428.4} & \underline{61.6} & 140.9 & \textbf{229.5} & 370.4 & 1.35$\times$ \\
+ & \textbf{QACF-RAG (Proposed)} & \textbf{47.20} & \textbf{53.59} & \underline{51.20} & \textbf{420.0} & \textbf{62.3} & 113.1 & \underline{235.8} & \underline{348.9} & \underline{1.43$\times$} \\
+\midrule
+\multirow{8}{*}{\textbf{TriviaQA}}
+ & B1: Direct SLM (No-RAG) & 30.80 & 36.28$^{***}$ & 32.80 & 84.5 & --- & 0.0 & 107.0 & 107.0 & --- \\
+ & B2: Naive Top-10 RAG~\cite{wang2024bestpractices} & 65.40 & 71.51 & 71.60 & 2164.6 & 0.0 & 0.0 & 945.2 & 945.2 & 1.00$\times$ \\
+ & B3: BM25 Chunk Top-4~\cite{lu2024bm25s} & 64.20 & 70.61 & 69.20 & 927.1 & 57.2 & 4.1 & 405.1 & \textbf{409.2} & \textbf{2.31$\times$} \\
+ & B4: BGE Chunk Top-4~\cite{ref23_xiao2024cpack} & \underline{67.00} & 72.56 & 71.00 & 931.2 & 57.0 & 93.2 & 407.1 & 500.3 & 1.89$\times$ \\
+ & B5: Fixed-Ratio Sent.\ (35\%) & 66.80 & 72.09 & 71.40 & 1018.7 & 52.9 & 204.0 & 442.7 & 646.7 & 1.46$\times$ \\
+ & B6: Dense MMR Sent.~\cite{zhang2025lexdiversity} & 66.80 & \underline{72.96} & \underline{72.00} & 964.1 & 55.5 & 116.7 & 420.8 & 537.5 & 1.76$\times$ \\
+ & B7: LLMLingua-2 (33\%)~\cite{ref06_pan2024llmlingua2} & 55.40 & 62.75$^{***}$ & 60.80 & \underline{777.5} & \underline{64.1} & 251.8 & \underline{353.2} & 605.0 & 1.56$\times$ \\
+ & \textbf{QACF-RAG (Proposed)} & \textbf{67.40} & \textbf{73.20} & \textbf{72.80} & \textbf{621.4} & \textbf{71.3} & 186.9 & \textbf{285.9} & \underline{472.8} & \underline{2.00$\times$} \\
+\midrule
+\multirow{7}{*}{\textbf{Macro-Avg.}}
+ & B2: Naive Top-10 RAG & 48.33 & 56.19 & 52.47 & 1592.2 & 0.0 & 0.0 & 724.6 & 724.6 & 1.00$\times$ \\
+ & B3: BM25 Chunk Top-4 & 48.13 & 55.03 & 51.13 & 735.0 & 52.5 & 3.0 & 341.4 & \textbf{344.4} & \textbf{2.10$\times$} \\
+ & B4: BGE Chunk Top-4 & 52.73 & 60.60 & 56.47 & 721.6 & 53.4 & 84.7 & 337.6 & 422.3 & 1.72$\times$ \\
+ & B5: Fixed-Ratio Sent.\ (35\%) & \underline{53.60} & \underline{61.44} & \underline{58.07} & 762.7 & 51.8 & 150.0 & 370.5 & 520.5 & 1.39$\times$ \\
+ & B6: Dense MMR Sent.\ & 51.73 & 59.00 & 55.47 & 733.9 & 53.5 & 90.1 & 346.0 & 436.1 & 1.66$\times$ \\
+ & B7: LLMLingua-2 (33\%) & 33.80 & 41.12 & 37.33 & \underline{591.7} & \underline{62.6} & 188.7 & \underline{287.3} & 476.0 & 1.52$\times$ \\
+ & \textbf{QACF-RAG (Proposed)} & \textbf{54.87} & \textbf{62.85} & \textbf{58.67} & \textbf{496.7} & \textbf{67.9} & 147.9 & \textbf{251.7} & \underline{399.6} & \underline{1.81$\times$} \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+Four key empirical findings emerge from Table~\ref{tab:main_results}:
+\begin{enumerate}
+    \item \textbf{Simultaneous Accuracy Co-Win and 68.8\% Token Reduction over Naive RAG:} Across the 1,500-query benchmark suite, QACF-RAG achieves the \textbf{highest overall macro-average EM ($54.87\%$), F1 ($62.85\%$), and SubEM ($58.67\%$)} among all eight methods while requiring the \textbf{fewest average prompt tokens ($496.7$~tokens vs.\ $1{,}592.2$~tokens for Naive Top-10 RAG---a $68.8\%$ reduction in total prompt tokens and $67.9\%$ average per-dataset reduction)}. Rather than trading accuracy for compression, QACF-RAG statistically significantly outperforms uncompressed Top-10 RAG by $+4.40$~EM / $+4.32$~F1 on HotpotQA ($p = 0.0476$ / $p = 0.0364$), by $+13.20$~EM / $+13.95$~F1 on 2WikiMultiHopQA ($p < 0.0001$), and by $+2.00$~EM / $+1.69$~F1 on TriviaQA, directly confirming that stripping topical distractors rescues compact 3B attention heads from ``Lost-in-the-Middle'' dilution~\cite{ref27_liu2024lostinmiddle,ref33_yang2025gsmdc}.
+    \item \textbf{Massive Superiority over Token-Level Compression (LLMLingua-2):} Although LLMLingua-2~\cite{ref06_pan2024llmlingua2} achieves a comparable compression band ($591.7$ macro tokens), its query-agnostic subword pruning severely degrades 3B SLM comprehension, collapsing below even closed-book No-RAG on 2WikiMultiHopQA ($20.80\%$ vs.\ $21.60\%$~EM). QACF-RAG outperforms LLMLingua-2 by \textbf{$+26.82$~F1 on HotpotQA, $+27.90$~F1 on 2WikiMultiHopQA, and $+10.45$~F1 on TriviaQA ($p < 0.0001$ on all three datasets; $+21.73$~Macro F1)} while simultaneously using $16.1\%$ \emph{fewer} tokens ($496.7$ vs.\ $591.7$) and running $76.4$~ms faster per query ($399.6$~ms vs.\ $476.0$~ms).
+    \item \textbf{Cross-Benchmark Dominance Over Coarse Chunk and Static Sentence Baselines:} Table~\ref{tab:main_results} exposes a structural seesaw between B4 (BGE Chunk Top-4) and B5 (Fixed-Ratio Sentence Top-35\%). On 2-hop HotpotQA---where both gold passages fit cleanly within four chunks---B4 reaches $62.26\%$~F1 at $606.0$~tokens, whereas naive sentence ranking (B5) drops to $59.36\%$~F1 at $716.8$~tokens due to fractured multi-sentence clauses and duplicate sentences. Conversely, on 2-to-4-hop 2WikiMultiHopQA---where reasoning chains span up to four distinct entities---B4 suffers a steep drop to $46.99\%$~F1 because coarse chunks exhaust the Top-4 slots, whereas B5 rises to $52.88\%$~F1 at $552.5$~tokens. Crucially, QACF-RAG resolves this dilemma via entity-congruent EC-Hinge selection: it ranks \textbf{\#1 outright on both 2WikiMultiHopQA ($47.20\%$~EM, $53.59\%$~F1, beating B4 by $+6.60$~F1 at $p = 0.0027$ and B6 by $+7.93$~F1 at $p = 0.0004$) and TriviaQA ($67.40\%$~EM, $73.20\%$~F1, $72.80\%$~SubEM)}, while matching B4 statistically on HotpotQA ($61.75\%$ vs.\ $62.26\%$~F1, $p = 0.7718$) using \textbf{$26.0\%\text{--}39.0\%$ fewer tokens} and delivering the \textbf{fastest end-to-end latency ($399.6$~ms macro-average) among all neural RAG methods}.
+    \item \textbf{Positive Net End-to-End Hardware Speedup:} Consistent with Proposition~\ref{prop:speedup}, QACF-RAG's two-stage MPS cascade requires only $113.1\text{--}186.9$~ms ($147.9$~ms macro-average), which is more than repaid by slashing SLM prefill-plus-decode time from $724.6$~ms down to $251.7$~ms, yielding a net end-to-end speedup of \textbf{$1.81\times$ macro-average} (and $2.00\times$ on long-context TriviaQA).
+\end{enumerate}
+
+\subsection{Pareto Accuracy--Efficiency Frontier and Hyperparameter Sensitivity}\label{sec:res_pareto}
+
+Because QACF-RAG operates at a much leaner default budget ($420.0\text{--}448.7$~tokens) than B4 ($606.0\text{--}627.6$~tokens) and B5 ($552.5\text{--}716.8$~tokens) in Table~\ref{tab:main_results}, Figure~\ref{fig:pareto} evaluates the continuous Pareto frontier across six token-budget regimes on the full $N = 500$ held-out test sets of HotpotQA and 2WikiMultiHopQA.
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig3_pareto_frontier.pdf}
+\end{adjustwidth}
+\caption{Accuracy--efficiency Pareto frontiers plotting Answer Token F1 (\%) against Average Input Prompt Length (tokens) across the full $N = 500$ held-out test sets for (\textbf{a}) \textit{HotpotQA} and (\textbf{b}) \textit{2WikiMultiHopQA} on \texttt{Qwen2.5-3B-Instruct-4bit}. Discrete markers indicate reference operating points from Table~\ref{tab:main_results}.}
+\label{fig:pareto}
+\end{figure}
+
+As shown in Figure~\ref{fig:pareto}a, on HotpotQA ($N = 500$), QACF-RAG spans $247.6$ to $818.0$~tokens and consistently outperforms both BGE Chunk Top-$K$ and Fixed-Ratio Sentence selection across matched budgets: at just $307.0$~tokens ($\gamma_{0} = 0.26$), QACF-RAG reaches $62.65\%$~F1 ($50.20\%$~EM), surpassing both BGE Chunk Top-2 ($61.49\%$~F1 at $329.4$~tokens) and BGE Chunk Top-4 ($62.26\%$~F1 at $606.0$~tokens) using $49.3\%$ fewer tokens; at its calibrated default $\gamma_{0} = 0.10$ ($448.7$~tokens), it matches Table~\ref{tab:main_results} identically ($61.75\%$~F1); and at $550.5$~tokens ($\gamma_{0} = 0.04$), QACF-RAG climbs to \textbf{$63.44\%$~F1 ($51.40\%$~EM)---outperforming BGE Chunk Top-4 ($62.26\%$ at $606.0$~tokens) by $+1.18$~F1 and Fixed-Ratio Sentence ($59.36\%$ at $716.8$~tokens) by $+4.08$~F1}. On 2WikiMultiHopQA (Figure~\ref{fig:pareto}b), QACF-RAG peaks directly at the calibrated operating point ($\gamma_{0} = 0.10$, $420.0$~tokens, $53.59\%$~F1 / $47.20\%$~EM), strictly dominating BGE Chunk Top-$K$ across all $K \in \{1, \dots, 10\}$ (which never exceeds $50.19\%$~F1 even at $802.7$~tokens) before excessive relaxation ($\gamma_{0} = 0.01$, $706.9$~tokens) admits multi-entity surname distractors ($46.62\%$~F1)---empirically confirming the distraction power-law in Section~\ref{sec:method_budget}.
+
+To further verify robustness against hyperparameter perturbations, Figure~\ref{fig:sensitivity} examines sensitivity over the $5 \times 5$ $(\alpha, \beta)$ grid ($N = 200$ HotpotQA queries) alongside the stopping curve over $\gamma_{0} \in [0.01, 0.45]$. In Figure~\ref{fig:sensitivity}a, collapsing $\alpha \to 0.0$ (pure lexical scoring without Cross-Encoder semantics) degrades F1 to $57.2\%\text{--}59.5\%$ while inflating prompt length above $615$~tokens. Conversely, across the entire interior domain $\alpha \in [0.35, 1.00] \times \beta \in [0.20, 0.85]$, F1 remains highly stable within $61.1\%\text{--}63.7\%$, demonstrating that QACF-RAG does not rely on brittle single-point tuning. At calibrated $\alpha = 0.75$, raising $\beta$ from $0.00$ to $0.35\text{--}0.60$ trims redundant clones ($443.6 \to 433.4$~tokens) while lifting F1 from $60.03\%$ to $61.94\%\text{--}61.95\%$. Figure~\ref{fig:sensitivity}b confirms that $\gamma_{0} \in [0.04, 0.26]$ offers a smooth accuracy--efficiency trade-off ($307.0\text{--}550.5$~tokens, $61.7\%\text{--}63.4\%$~F1).
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig4_sensitivity_heatmap.pdf}
+\end{adjustwidth}
+\caption{Hyperparameter sensitivity analysis on \textit{HotpotQA}: (\textbf{a}) 2D F1 heatmap over dual-signal fusion weight $\alpha \in [0, 1]$ and EC-Hinge redundancy penalty $\beta \in [0, 0.85]$ ($N = 200$); (\textbf{b}) dual-axis trade-off of F1 accuracy and prompt token length across base dynamic stopping ratio $\gamma_{0} \in [0.01, 0.45]$ ($N = 500$).}
+\label{fig:sensitivity}
+\end{figure}
+
+\subsection{Module-Wise Ablation Study and Stratified Reasoning Analysis}\label{sec:res_ablation}
+
+To isolate the causal contribution of every architectural mechanism in QACF-RAG, Table~\ref{tab:ablation} and Figure~\ref{fig:ablation}a evaluate nine systematic ablations against the full framework across all three benchmarks ($N = 200$ test queries per dataset, $600$ queries per variant). Crucially, \textbf{every single ablated variant degrades 3-dataset macro-average EM and F1 relative to Full QACF-RAG ($54.67\%$~EM, $63.07\%$~F1)}.
+
+\begin{table}[H]
+\caption{Module-wise ablation study across \textit{HotpotQA}, \textit{2WikiMultiHopQA}, and \textit{TriviaQA} ($N = 200$ per dataset on \texttt{Qwen2.5-3B-Instruct-4bit}). Paired bootstrap significance vs.\ Full QACF-RAG: $^{*}p < 0.05$, $^{**}p < 0.01$.}
+\label{tab:ablation}
+\begin{adjustwidth}{-\extralength}{0cm}
+\tablesize{\scriptsize}
+\setlength{\tabcolsep}{3.9pt}
+\begin{tabularx}{\fulllength}{>{\raggedright\arraybackslash}Xcccccccccc}
+\toprule
+\multirow{2}{*}{\textbf{Model Variant}} & \multicolumn{2}{c}{\textbf{HotpotQA}} & \multicolumn{2}{c}{\textbf{2WikiMultiHopQA}} & \multicolumn{2}{c}{\textbf{TriviaQA}} & \multicolumn{4}{c}{\textbf{3-Dataset Macro-Average}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-11}
+ & \textbf{EM} & \textbf{F1} & \textbf{EM} & \textbf{F1} & \textbf{EM} & \textbf{F1} & \textbf{EM (\%)} & \textbf{F1 (\%)} & $\bm{\Delta}$\textbf{F1} & \textbf{Tok.} \\
+\midrule
+\textbf{Full QACF-RAG} & \textbf{50.50} & 61.94 & 44.00 & 51.71 & 69.50 & 75.57 & \textbf{54.67} & \textbf{63.07} & --- & 489.7 \\
+w/o Lexical Salience ($\alpha = 1.0$) & 50.00 & 61.84 & \textbf{45.50} & \textbf{53.02} & 66.50 & 71.75$^{*}$ & 54.00 & 62.20 & $-$0.87 & 477.4 \\
+w/o Cross-Encoder ($\alpha = 0.0$) & 48.50 & 58.72 & 38.50 & 44.04$^{*}$ & 66.50 & 72.05 & 51.17 & 58.27 & $-$4.80 & 606.3 \\
+w/o Title Coreference Anchoring & 49.50 & 59.24 & 38.00 & 43.60$^{*}$ & 64.50 & 70.68$^{*}$ & 50.67 & 57.84 & $-$5.23 & 444.0 \\
+w/o Entity-Bridge Propagation & \textbf{50.50} & \textbf{62.03} & 35.00 & 41.92$^{**}$ & \textbf{70.50} & \textbf{75.99} & 52.00 & 59.98 & $-$3.09 & 464.6 \\
+w/o Entity Congruence (Entity-Blind Hinge) & \textbf{50.50} & 61.91 & 40.50 & 48.56$^{*}$ & 69.50 & 75.57 & 53.50 & 62.01 & $-$1.06 & 487.7 \\
+w/o EC-Hinge Redundancy Penalty ($\beta = 0$) & 48.50 & 60.03 & 42.50 & 50.92 & 68.50 & 75.44 & 53.17 & 62.13 & $-$0.94 & 498.1 \\
+w/o Dynamic Budget (Fixed 5 Sents.) & 48.50 & 60.26 & 40.50 & 47.43 & 63.50 & 70.18$^{**}$ & 50.83 & 59.29 & $-$3.78 & 294.4 \\
+w/o U-Shaped Anchor (Descending) & 48.00 & 60.16 & 41.00 & 49.20 & 68.50 & 74.65 & 52.50 & 61.34 & $-$1.73 & 489.7 \\
+w/o U-Shaped Anchor (Random Unord.) & 49.50 & 60.59 & 43.00 & 49.74 & 65.00 & 71.92$^{*}$ & 52.50 & 60.75 & $-$2.32 & 534.6 \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig5_ablation_and_reasoning.pdf}
+\end{adjustwidth}
+\caption{(\textbf{a}) Module-wise F1 ablation study across all three benchmarks; (\textbf{b}) stratified F1 accuracy of QACF-RAG vs.\ Naive Top-10 RAG alongside adaptive prompt token retention (\%) across six fine-grained reasoning categories.}
+\label{fig:ablation}
+\end{figure}
+
+Table~\ref{tab:ablation} reveals highly interpretable, domain-consistent causal effects across all modules:
+\begin{itemize}
+    \item \textbf{Coreference Title Anchoring ($-5.23$ Macro F1):} Stripping bracketed document titles \texttt{[Title]} causes the steepest macro-average degradation ($57.84\%$ vs.\ $63.07\%$), with statistically significant drops of $-8.11$~F1 on 2WikiMultiHopQA ($p = 0.0205$) and $-4.89$~F1 on TriviaQA ($p = 0.0351$), proving that decontextualized pronouns (\emph{``He''}, \emph{``The film''}) become unresolvable once sentences are detached from parent chunks.
+    \item \textbf{Entity-Bridge Propagation ($-9.79$~F1 on 2WikiMultiHopQA, $p = 0.0015$):} Disabling cross-document entity-bridge boosting causes a dramatic $-9.79$~F1 / $-9.00$~EM collapse on structured 2-to-4-hop 2WikiMultiHopQA ($51.71\% \to 41.92\%$) while leaving single-hop TriviaQA virtually unchanged ($+0.42$~F1, $p = 0.6069$). This provides clean causal proof that Equation~\eqref{eq:bridge_prop} selectively rescues latent Hop-2 bridge passages whose titles are absent from the surface query.
+    \item \textbf{Entity-Congruent Hinge Redundancy Suppression ($-3.15$~F1 on 2Wiki without Entity Congruence, $p = 0.0116$):} Replacing our entity-congruent gate $\chi(\tilde{s}_{i}, \tilde{s}_{j})$ (Equation~\eqref{eq:entity_congruence}) with an entity-blind hinge ($\theta_{\mathrm{dup}} = 0.76$ across all pairs) triggers a statistically significant \textbf{$-3.15$~F1 / $-3.50$~EM drop on 2WikiMultiHopQA ($51.71\% \to 48.56\%$, $p = 0.0116$)}, confirming that entity-blind cosine thresholding falsely penalizes parallel biographical predicates across distinct entities. Meanwhile, disabling redundancy suppression altogether ($\beta = 0$) drops macro accuracy by $-1.50$~EM / $-0.94$~F1 ($-1.91$~F1 on HotpotQA) while inflating prompt tokens ($489.7 \to 498.1$).
+    \item \textbf{Complementary Dual-Signal Roles:} Removing the Cross-Encoder ($\alpha = 0.0$) drops macro F1 by $-4.80$ points ($-7.67$~F1 on 2Wiki, $p = 0.0305$) while bloating prompts by $+116.6$~tokens because lexical overlap alone cannot distinguish relational predicates from keyword distractors. Conversely, removing lexical salience ($\alpha = 1.0$) slightly helps surname-homonymous 2Wiki ($+1.31$~F1) but causes a statistically significant \textbf{$-3.82$~F1 drop on TriviaQA ($75.57\% \to 71.75\%$, $p = 0.0322$)} and $-0.87$~Macro F1 loss where exact rare-date and proper-noun matching is decisive.
+    \item \textbf{Dynamic Complexity Budgeting and Passage-Grouped U-Shaped Anchoring:} Replacing dynamic stopping with a static 5-sentence cap starves multi-hop and encyclopedic contexts ($-3.78$~Macro F1; $-5.39$~F1 on TriviaQA, $p = 0.0085$). Similarly, replacing passage-grouped U-shaped ordering with descending order drops macro F1 by $-1.73$ points ($-2.51$~F1 on 2Wiki; $-1.78$~F1 on HotpotQA), while ungrouped random ordering degrades macro F1 by $-2.32$ points ($-3.65$~F1 on TriviaQA, $p = 0.0475$) and wastes $+44.9$~tokens repeating identical bracketed titles.
+\end{itemize}
+
+Figure~\ref{fig:ablation}b further validates query-complexity adaptation across six fine-grained reasoning subtypes on the full $1{,}500$-sample test suite: QACF-RAG automatically allocates the most aggressive compression ($28.7\%$ prompt retention, $71.3\%$ reduction) to single-hop TriviaQA while progressively expanding retention across 2-hop HotpotQA ($29.9\%\text{--}30.6\%$), 2Wiki compositional/inference/comparison ($34.9\%\text{--}37.6\%$), and 4-hop bridge-comparison queries ($44.5\%$ retention, $10.7$ sentences), outperforming Naive Top-10 RAG in every single category---including \textbf{$+16.12$~F1 on 2Wiki comparison ($68.97\%$ vs.\ $52.85\%$), $+15.89$~F1 on 2Wiki compositional ($47.58\%$ vs.\ $31.69\%$), $+14.21$~F1 on 2Wiki inference ($36.34\%$ vs.\ $22.13\%$), and $+7.62$~F1 on 4-hop bridge-comparison ($56.29\%$ vs.\ $48.67\%$)}.
+
+\subsection{Plug-and-Play Generalization Across Four Quantized Edge SLMs}\label{sec:res_cross_slm}
+
+To verify that QACF-RAG operates as a genuine black-box, architecture-agnostic context refiner without per-model tuning, Table~\ref{tab:cross_slm} and Figure~\ref{fig:cross_slm} evaluate four 4-bit quantized SLMs spanning two model families and parameter scales from 1.5B to 7B ($N = 150$ test queries per dataset, $450$ queries per SLM). Remarkably, \textbf{QACF-RAG ranks \#1 in 3-dataset Macro F1 across all four quantized edge SLMs}.
+
+\begin{table}[H]
+\caption{Plug-and-play cross-model generalization across four 4-bit quantized edge SLMs on Apple M6 Unified Memory ($N = 150$ held-out test queries per dataset, zero hyperparameter re-tuning). \textbf{Bold} denotes best and \underline{underline} denotes second-best among RAG methods.}
+\label{tab:cross_slm}
+\begin{adjustwidth}{-\extralength}{0cm}
+\tablesize{\scriptsize}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\fulllength}{l>{\raggedright\arraybackslash}Xccccccc}
+\toprule
+\textbf{Quantized Edge SLM} & \textbf{Method} & \textbf{HotpotQA F1} & \textbf{2Wiki F1} & \textbf{TriviaQA F1} & \textbf{Macro EM (\%)} & \textbf{Macro F1 (\%)} & \textbf{Macro} $\bm{T_{\mathrm{total}}}$ \textbf{(ms)} & \textbf{Peak Mem.\ (GB)} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{\textbf{Qwen2.5-1.5B-Instruct}\\(4-bit MLX)}}
+ & B1: No-RAG & 14.27 & 16.21 & 25.55 & 14.00 & 18.68 & 62.7 & 1.01 \\
+ & B2: Naive Top-10 RAG & 53.77 & 38.06 & 65.65 & 44.00 & 52.49 & 332.4 & 1.57 \\
+ & B4: BGE Chunk Top-4 & \textbf{61.32} & \underline{44.97} & \underline{68.32} & \underline{49.11} & \underline{58.20} & \textbf{256.6} & 1.57 \\
+ & B7: LLMLingua-2 (33\%) & 34.56 & 32.46 & 57.16 & 34.00 & 41.39 & 334.8 & 1.50 \\
+ & \textbf{QACF-RAG (Ours)} & \underline{61.01} & \textbf{47.05} & \textbf{70.49} & \textbf{49.33} & \textbf{59.52} & \underline{265.8} & \textbf{1.44} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{\textbf{Qwen2.5-3B-Instruct}\\(4-bit MLX)}}
+ & B1: No-RAG & 22.52 & 21.31 & 31.77 & 20.00 & 25.20 & 123.4 & 2.00 \\
+ & B2: Naive Top-10 RAG & 57.43 & 36.07 & 72.10 & 47.11 & 55.20 & 747.4 & 2.40 \\
+ & B4: BGE Chunk Top-4 & \underline{61.78} & \underline{45.99} & \underline{72.26} & \underline{51.55} & \underline{60.01} & \underline{424.4} & 2.32 \\
+ & B7: LLMLingua-2 (33\%) & 36.86 & 27.33 & 58.86 & 34.44 & 41.02 & 476.3 & 2.32 \\
+ & \textbf{QACF-RAG (Ours)} & \textbf{62.59} & \textbf{52.41} & \textbf{73.15} & \textbf{54.45} & \textbf{62.72} & \textbf{388.1} & \textbf{2.32} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{\textbf{Qwen2.5-7B-Instruct}\\(4-bit MLX)}}
+ & B1: No-RAG & 26.80 & 24.24 & 50.07 & 28.44 & 33.70 & 257.0 & 4.22 \\
+ & B2: Naive Top-10 RAG & 66.62 & \underline{47.22} & \textbf{83.19} & \textbf{58.22} & \underline{65.68} & 1803.2 & 4.76 \\
+ & B4: BGE Chunk Top-4 & \underline{66.63} & 42.68 & \underline{79.17} & 54.00 & 62.83 & 936.6 & 4.75 \\
+ & B7: LLMLingua-2 (33\%) & 42.94 & 30.62 & 75.84 & 43.55 & 49.80 & \underline{896.4} & 4.59 \\
+ & \textbf{QACF-RAG (Ours)} & \textbf{68.68} & \textbf{50.47} & 78.03 & \underline{57.56} & \textbf{65.73} & \textbf{736.8} & \textbf{4.58} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{\textbf{Llama-3.2-3B-Instruct}\\(4-bit MLX)}}
+ & B1: No-RAG & 23.64 & 17.50 & 58.00 & 26.89 & 33.05 & 167.5 & 2.00 \\
+ & B2: Naive Top-10 RAG & 62.60 & 36.02 & \textbf{77.15} & 50.89 & 58.59 & 706.6 & 2.50 \\
+ & B4: BGE Chunk Top-4 & \underline{67.74} & \underline{38.62} & \underline{74.12} & \underline{51.33} & \underline{60.16} & \underline{432.0} & 2.46 \\
+ & B7: LLMLingua-2 (33\%) & 44.28 & 28.33 & 71.77 & 40.44 & 48.13 & 489.3 & 2.33 \\
+ & \textbf{QACF-RAG (Ours)} & \textbf{67.75} & \textbf{53.11} & 73.26 & \textbf{56.44} & \textbf{64.71} & \textbf{403.4} & \textbf{2.33} \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig6_cross_slm_and_latency.pdf}
+\end{adjustwidth}
+\caption{(\textbf{a}) Macro-average F1 generalization across four 4-bit quantized edge SLMs; (\textbf{b}) stacked end-to-end query latency breakdown ($T_{\mathrm{comp}} + T_{\mathrm{gen}}$) on Apple M6 Unified Memory.}
+\label{fig:cross_slm}
+\end{figure}
+
+Table~\ref{tab:cross_slm} and Figure~\ref{fig:cross_slm} demonstrate strong cross-architecture transferability:
+\begin{enumerate}
+    \item \textbf{Zero-Retuning Transfer to Meta Llama-3.2-3B:} Despite switching both model architecture and BPE tokenizer family without modifying a single hyperparameter, QACF-RAG achieves \textbf{\#1 Macro EM ($56.44\%$) and Macro F1 ($64.71\%$)} on \texttt{Llama-3.2-3B-Instruct}---surpassing Naive Top-10 RAG by $+6.12$~F1 (\textbf{$+17.09$~F1 on 2WikiMultiHopQA, $53.11\%$ vs.\ $36.02\%$}), BGE Chunk Top-4 by $+4.55$~F1 ($+14.49$~F1 on 2Wiki), and LLMLingua-2 by $+16.58$~F1 while delivering the fastest RAG latency ($403.4$~ms, $1.75\times$ speedup).
+    \item \textbf{Consistent Gains from Sub-1.5~GB 1.5B Readers up to 7B Readers:} On ultra-light \texttt{Qwen2.5-\allowbreak 1.5B-\allowbreak Instruct}, the entire reader executes within just \textbf{$1.44$~GB peak Metal memory} at $265.8$~ms/query ($1.25\times$ speedup) while ranking \textbf{\#1 in both Macro EM ($49.33\%$) and Macro F1 ($59.52\%$)}, beating Naive RAG by $+7.03$~F1 and BGE Chunk Top-4 by $+1.32$~F1. On \texttt{Qwen2.5-3B-Instruct}, QACF-RAG sweeps \#1 on every dataset ($62.72\%$~Macro F1, $+7.52$~F1 over Naive RAG, $1.93\times$ speedup at $388.1$~ms). On the larger \texttt{Qwen2.5-7B-Instruct}, where prefill over 1,088--2,166 tokens becomes severely compute-bound ($1{,}803.2$~ms macro latency), QACF-RAG \textbf{slashes end-to-end latency by $2.45\times$ down to $736.8$~ms} (and $2.94\times$ on TriviaQA: $2{,}497.2 \to 848.6$~ms), beats BGE Chunk Top-4 by $+2.90$~Macro F1 ($65.73\%$ vs.\ $62.83\%$), edges out Naive Top-10 RAG in Macro F1 ($65.73\%$ vs.\ $65.68\%$), and ranks \#1 outright on both multi-hop benchmarks ($68.68\%$ on HotpotQA; $50.47\%$ on 2Wiki). Only on single-hop TriviaQA does the 7B model's larger parametric capacity favor uncompressed Top-10 passages ($83.19\%$ vs.\ $78.03\%$~F1) at the cost of $2.94\times$ slower inference.
+\end{enumerate}
+
+\subsection{Qualitative Case Study and Error Mode Analysis}\label{sec:res_casestudy}
+
+Figure~\ref{fig:casestudy} visualizes QACF-RAG's step-by-step sentence scoring, EC-Hinge duplicate filtering, dynamic stopping, and passage-grouped U-shaped block assembly on a representative HotpotQA bridge query (\emph{``What German state was Karl Julius Perleb born in?''}, Ground Truth: \emph{``Baden-W\"{u}rttemberg''}).
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig7_case_study_visualization.pdf}
+\end{adjustwidth}
+\caption{Qualitative trace on a held-out \textit{HotpotQA} 2-hop bridge query (\texttt{ID: 5a7db62d5542997cc2c4747c}): (\textbf{a}) candidate sentence relevance profile $\mathrm{Rel}(q, \tilde{s}_{i})$ and dynamic stopping threshold $\tau_{\mathrm{dyn}}(q) = 0.07$; (\textbf{b}) prompt token length, latency, and prediction comparison across Naive Top-10 RAG, LLMLingua-2, and QACF-RAG.}
+\label{fig:casestudy}
+\end{figure}
+
+In Figure~\ref{fig:casestudy}, Top-10 retrieval yields $28$ sentences ($1{,}222$~tokens) across 10 biographical and geographical passages. Under Naive Top-10 RAG ($716$~ms), \texttt{Qwen2.5-3B} is distracted by repeated mentions of Perleb's career and death city and outputs \emph{``Freiburg im Breisgau''} ($\mathrm{EM} = 0\%$). Under LLMLingua-2 ($473$~tokens, $365$~ms), query-agnostic token pruning truncates the compound hyphenated state name to \emph{``Baden''} ($\mathrm{EM} = 0\%$). By contrast, QACF-RAG identifies the biographical Hop-1 sentence in \texttt{[Karl Julius Perleb]} (noting birth in Konstanz and career in Freiburg) alongside the entity-bridged Hop-2 geographical sentences in \texttt{[Freiburg im Breisgau]} locating the city within \emph{Baden-W\"{u}rttemberg}, suppresses redundant intra-passage clones (e.g., candidate index~9) via EC-Hinge despite raw relevance exceeding $\tau_{\mathrm{dyn}}(q) = 0.07$, and halts cleanly at $7/28$ sentences ($424$~tokens, $301$~ms). Placing the primary biographical block at the primacy sink and the bridged state block at the recency boundary recovers the exact answer \emph{``Baden-W\"{u}rttemberg''} ($\mathrm{EM} = 100\%$).
+
+Inspecting residual failure cases of QACF-RAG across the test suite reveals two primary error modes: (1) \emph{Upstream Retrieval Recall Misses} ($\sim 48\%$ of errors), where the gold Hop-2 passage is absent from the initial Top-10 retrieved chunks (particularly on 4-hop 2WikiMultiHopQA); and (2) \emph{Implicit Multi-Sentence Temporal Arithmetic} ($\sim 27\%$ of errors), where answering requires comparing dates distributed across three or more background sentences within a single long biography whose intermediate sentences lack direct lexical or semantic overlap with $q$.

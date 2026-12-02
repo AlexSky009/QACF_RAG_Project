@@ -1,0 +1,150 @@
+%=================================================================
+% MDPI Applied Sciences 期刊论文中文完整版（严格对齐 MDPI v6.5e 投稿模版）
+%=================================================================
+\documentclass[applsci,article,submit,oneauthor]{Definitions/mdpi}
+
+%=================================================================
+% 中文 XeLaTeX 字体与学术排版配置（严格兼容 Definitions/mdpi.cls v6.5e）
+%=================================================================
+\usepackage{xeCJK}
+\xeCJKsetup{CJKmath=true, PunctStyle=quanjiao}
+\setCJKmainfont{Songti SC}[BoldFont=Songti SC Bold,ItalicFont=Kaiti SC]
+\setCJKsansfont{Hiragino Sans GB}[BoldFont=Hiragino Sans GB W6]
+\setCJKmonofont{Hiragino Sans GB}
+\setmainfont{Palatino}
+\setsansfont{Helvetica Neue}
+\setmonofont{Menlo}[Scale=0.86]
+
+\usepackage{bm}
+\usepackage{tcolorbox}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,backgrounds,fit}
+\setlength{\headheight}{20.5pt}
+
+% 在 XeLaTeX 下自动将 mdpi.cls 内置硬编码的 .eps 徽标映射为已预转的矢量 .pdf 徽标
+\let\origincludegraphics\includegraphics
+\renewcommand{\includegraphics}[2][]{%
+  \IfEndWith{#2}{.eps}{%
+    \StrBefore{#2}{.eps}[\mdpiEpsBase]%
+    \origincludegraphics[#1]{\mdpiEpsBase.pdf}%
+  }{%
+    \origincludegraphics[#1]{#2}%
+  }%
+}
+
+% 中文章节标题与图表命题标签本地化（不改动英文原版 mdpi.cls）
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\renewcommand{\proofname}{证明}
+
+\newtheoremstyle{mdpicn}%
+  {10pt}{10pt}{\normalfont}{}{\bfseries}{。}{0.5em}{}
+\theoremstyle{mdpicn}
+\newtheorem{PropositionCN}[proposition]{命题}
+
+\titleformat{\section}[block]{\raggedright\fontsize{12}{15}\selectfont\bfseries}{\thesection.\space}{0pt}{}
+\titlespacing{\section}{0pt}{13pt}{5pt}
+\titleformat{\subsection}[block]{\raggedright\fontsize{10.5}{13.5}\selectfont\bfseries}{\thesubsection.\space}{0pt}{}
+\titlespacing{\subsection}{0pt}{11pt}{4pt}
+\titleformat{\subsubsection}[block]{\raggedright\fontsize{10}{12.5}\selectfont\bfseries}{\thesubsubsection.\space}{0pt}{}
+\titlespacing{\subsubsection}{0pt}{9pt}{3pt}
+
+\makeatletter
+\renewcommand{\abstractkeywords}{%
+\vspace{-6pt}
+\ifthenelse{\equal{\@featuredapplication}{\@empty}}{}{%
+    \noindent\textbf{特色应用（Featured Application）\vspace{4pt}\\}{\linespread{1.28}\selectfont\@featuredapplication}
+    \vspace{10pt}\par
+}
+\ifthenelse{\equal{\@abstract}{\@empty}}{}{%
+    \noindent\textbf{摘\quad 要\vspace{4pt}\\}{\linespread{1.30}\selectfont\@abstract}
+    \vspace{10pt}\par
+}
+\ifthenelse{\equal{\@keyword}{\@empty}}{}{%
+    \noindent\textbf{关键词：}\@keyword
+    \vspace{10pt}\par
+}
+\vspace{4pt}\hrule\vspace{12pt}\normalsize
+}
+
+\renewcommand{\authorcontributions}[1]{%
+\vspace{6pt}\noindent{\fontsize{9}{12.5}\selectfont\textbf{作者贡献：}{#1}\par}}
+\renewcommand{\funding}[1]{%
+\vspace{6pt}\noindent{\fontsize{9}{12.5}\selectfont\textbf{基金资助：}{#1}\par}}
+\renewcommand{\institutionalreview}[1]{%
+\vspace{6pt}\noindent{\fontsize{9}{12.5}\selectfont\textbf{机构伦理审查声明：}{#1}\par}}
+\renewcommand{\informedconsent}[1]{%
+\vspace{6pt}\noindent{\fontsize{9}{12.5}\selectfont\textbf{知情同意声明：}{#1}\par}}
+\renewcommand{\dataavailability}[1]{%
+\vspace{6pt}\noindent{\fontsize{9}{12.5}\selectfont\textbf{数据与代码可用性声明：}{#1}\par}}
+\renewcommand{\acknowledgments}[1]{%
+\vspace{6pt}\noindent{\fontsize{9}{12.5}\selectfont\textbf{致谢：}{#1}\par}}
+\renewcommand{\conflictsofinterest}[1]{%
+\vspace{6pt}\noindent{\fontsize{9}{12.5}\selectfont\textbf{利益冲突声明：}{#1}\par}}
+\renewcommand{\PublishersNote}{%
+\null\par\noindent\fontsize{9}{12}\selectfont\textbf{免责声明 / 出版商说明：}所有出版物中包含的陈述、观点与数据仅代表作者个人立场，不代表 MDPI 及/或编辑的观点。MDPI 及/或编辑对因内容中提及的任何观点、方法、指令或产品而导致的人身或财产损害不承担任何责任。}
+\makeatother
+
+%=================================================================
+% MDPI 期刊内部元数据（投稿审稿模式）
+%=================================================================
+\firstpage{1}
+\makeatletter
+\setcounter{page}{\@firstpage}
+\makeatother
+\pubvolume{1}
+\issuenum{1}
+\articlenumber{0}
+\pubyear{2026}
+\copyrightyear{2026}
+%\externaleditor{}
+\datereceived{ }
+\daterevised{ }
+\dateaccepted{ }
+\datepublished{ }
+%\doinum{}
+
+%=================================================================
+% 论文标题与正式作者署名信息
+%=================================================================
+\Title{面向轻量级小语言模型的查询感知自适应上下文压缩与冗余过滤检索增强生成方法（QACF-RAG）}
+
+\Author{蓝昀天}
+
+\AuthorNames{蓝昀天 (Yuntian Lan)}
+
+\address[1]{%
+西交利物浦大学 人工智能与先进计算学院，江苏省苏州市工业园区仁爱路 111 号，苏州 215123，中国；\href{mailto:Yuntian.Lan26@student.xjtlu.edu.cn}{Yuntian.Lan26@student.xjtlu.edu.cn}}
+
+\corres{通讯作者：\href{mailto:Yuntian.Lan26@student.xjtlu.edu.cn}{Yuntian.Lan26@student.xjtlu.edu.cn}}
+
+\featuredapplication{本文提出的免训练 QACF-RAG 框架可直接集成至离线企业文档智能助手、隐私敏感型临床医疗或法律问答工作站以及消费级统一内存边缘计算设备中，在不依赖任何云端 API 或模型微调的前提下显著加速本地小语言模型推理并消除多段落干扰项诱发的事实幻觉。}
+
+%=================================================================
+% 结构化无小标题中文摘要（严格对齐英文终稿与 MDPI 规范）
+%=================================================================
+\abstract{%
+在统一内存边缘设备上本地部署低比特量化小语言模型（Small Language Models，SLMs，参数规模为 1.5B--7B）能够实现兼顾隐私保护与零 API 成本的检索增强生成（Retrieval-Augmented Generation，RAG）。然而，传统的 Top-$K$ 段落直接拼接范式会将 70\%--85\% 的主题近似干扰句与跨段落语义克隆句注入紧凑的注意力头中，诱发严重的“迷失在中间（Lost-in-the-Middle）”精度退化与二次方预填充延迟，而现有词元级压缩器在轻量级模型上极易破坏句法结构与命名实体指代完整性。为此，本文提出一种面向边缘端 SLM 的免训练、即插即用检索后上下文精炼框架 QACF-RAG。该框架将检索段落解耦为带文档标题共指锚定的话语句，并协同执行三个轻量级模块：（1）结合两阶段混合词汇-稠密初筛、段落上下文校准交叉编码双信号融合与跨文档实体桥接传播的相关性打分机制；（2）在抑制同实体克隆句的同时保护异实体平行多跳谓词的实体一致性感知铰链多样性集合选择算子（EC-Hinge）；以及（3）联合查询复杂度与得分弥散度的动态早停预算机制，配合按母段落归组的 U 型首因-近因双边界锚定重排序。在配备 32~GB 统一内存的 Apple M6 边缘平台上，基于 \textit{HotpotQA}、\textit{2WikiMultiHopQA} 与 \textit{TriviaQA} 共 1,500 条保留测试查询、7 种基线、9 组消融变体及 4 款 4-bit 量化 SLM（Qwen2.5-1.5B/3B/7B-Instruct 与 Llama-3.2-3B-Instruct）开展的实验表明：QACF-RAG 在 Qwen2.5-3B 上取得最高宏平均精度（EM 达 54.87\%，F1 达 62.85\%，较未压缩 Top-10 RAG 提升 $+6.66$ F1，较 LLMLingua-2 提升 $+21.73$ F1），平均削减 68.8\% 输入提示词元（1,592.2 降至 496.7），并在 1.44--4.58~GB 峰值内存约束下实现 $1.81{\times}\text{--}2.45{\times}$ 端到端加速，验证了其在消费级边缘硬件上实时离线部署的可行性。}
+
+%=================================================================
+% 中文关键词
+%=================================================================
+\keyword{检索增强生成；小语言模型；上下文压缩；冗余过滤；双信号重排序；动态词元预算；多跳问答；边缘智能推理}
+
+\begin{document}
+\linespread{1.26}\selectfont
+
+\input{sections_cn/sec1_intro_cn}
+\input{sections_cn/sec2_related_cn}
+\input{sections_cn/sec3_method_cn}
+\input{sections_cn/sec4_setup_cn}
+\input{sections_cn/sec5_results_cn}
+\input{sections_cn/sec6_discussion_conclusion_cn}
+\input{sections_cn/backmatter_cn}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{adjustwidth}{-\extralength}{0cm}
+\reftitle{参考文献（References）}
+\input{sections_cn/references_acs_cn}
+\PublishersNote{}
+\end{adjustwidth}
+\end{document}

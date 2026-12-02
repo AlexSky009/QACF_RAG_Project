@@ -1,0 +1,31 @@
+\section{Experimental Setup}\label{sec:setup}
+
+\subsection{Benchmark Datasets and Leak-Free Evaluation Protocol}\label{sec:setup_datasets}
+
+To evaluate QACF-RAG across diverse reasoning complexities without domain-specific confounders, this study adopts three widely recognized open-domain and multi-hop QA benchmarks following recent standardized RAG evaluation suites~\cite{jin2025flashrag,liu2025hoprag,zhu2025chainrag}:
+\begin{enumerate}
+    \item \textbf{HotpotQA (Distractor Split)}~\cite{liu2025hoprag}: Comprises 2-hop \emph{bridge} and \emph{comparison} questions paired with 10 Wikipedia passages per query (2 gold supporting passages interleaved among 8 high-similarity BM25 distractors, averaging 909 words / $\sim$1,486 prompt tokens).
+    \item \textbf{2WikiMultiHopQA}~\cite{zhu2025chainrag}: Tests structured 2-to-4-hop reasoning across four fine-grained categories (\emph{compositional}, \emph{comparison}, \emph{inference}, and \emph{bridge-comparison}), providing 10 Wikipedia passages per query (averaging 609 words / $\sim$1,065 prompt tokens) with dense entity-level distractors.
+    \item \textbf{TriviaQA (Wikipedia Reading Comprehension)}~\cite{jin2025flashrag}: Represents single-hop factoid QA over long, noisy Wikipedia entity pages. Following standard RAG passage chunking~\cite{ref09_xu2024recomp,ref10_hwang2025exit}, full Wikipedia pages are segmented into sentence-aligned $\sim$160-word chunks, from which Top-10 chunks are retrieved via Okapi BM25 per query (averaging 1,438 words / $\sim$2,160 prompt tokens), naturally introducing intra-article topical distractors.
+\end{enumerate}
+
+To prevent hyperparameter data leakage, we enforce a strict disjoint split protocol seeded deterministically (\texttt{seed=2026}): for each benchmark, \textbf{100 validation queries} (\textbf{300 development queries total}) form a held-out \textbf{Development Set} used exclusively to select hyperparameters, while \textbf{500 strictly disjoint queries} per benchmark (\textbf{1,500 test queries total}) form the held-out \textbf{Test Set} for main evaluation. Deterministic SHA-256 checksums of all split files are archived in our open-source repository (\url{https://github.com/AlexSky009/QACF_RAG_Project}, accessed on 2 December 2026).
+
+\subsection{Baseline Methods}\label{sec:setup_baselines}
+
+We benchmark QACF-RAG against seven representative baselines spanning closed-book, chunk reranking, sentence selection, diversity ranking, and neural token pruning:
+\begin{itemize}
+    \item \textbf{B1: Direct SLM (No-RAG)}: Closed-book parametric generation without retrieved context, establishing the lower bound of internal SLM memory.
+    \item \textbf{B2: Standard Naive RAG (Top-10 Passages)}~\cite{wang2024bestpractices}: Concatenates all Top-10 retrieved passages without compression or reordering.
+    \item \textbf{B3: BM25 Chunk Reranking (Top-4)}~\cite{lu2024bm25s}: Scores retrieved passages at the coarse chunk level via Okapi BM25 and retains the top-4 chunks.
+    \item \textbf{B4: BGE Cross-Encoder Chunk Reranking (Top-4)}~\cite{ref23_xiao2024cpack}: Reranks passages using \texttt{BAAI/bge-reranker-base} and retains the top-4 chunks, representing mainstream industrial RAG pipelines.
+    \item \textbf{B5: Fixed-Ratio Sentence Top-$N$ (35\%)}: Splits passages into title-anchored sentences and retains the top 35\% by cross-encoder score without lexical fusion, redundancy penalization, dynamic stopping, or U-shaped reordering, isolating the effect of sentence granularity alone.
+    \item \textbf{B6: Dense MMR Sentence Selection (35\%)}~\cite{zhang2025lexdiversity}: Applies Maximal Marginal Relevance ($\lambda_{\mathrm{MMR}} = 0.70$) over \texttt{BAAI/bge-small-en-v1.5} bi-encoder embeddings at a matched 35\% retention ratio.
+    \item \textbf{B7: LLMLingua-2 Token Compression (33\%)}~\cite{ref06_pan2024llmlingua2}: Employs Microsoft's official distilled bidirectional token classifier (\texttt{llmlingua-2-\allowbreak bert-base-\allowbreak multilingual-\allowbreak cased-\allowbreak meetingbank}) at target compression rate $\tau = 0.33$.
+\end{itemize}
+
+\subsection{Edge Hardware Platform, Quantized Backbones, and Evaluation Metrics}\label{sec:setup_metrics}
+
+All experiments were executed locally on a consumer \textbf{MacBook Pro equipped with an Apple M6 System-on-Chip and 32~GB Unified Memory} running macOS~27 (Build~26A8425), Python~3.11.18, PyTorch~2.15.0 (\texttt{mps} backend, FP16), and Apple MLX~0.32.5 (\texttt{mlx-lm}~0.32.2). The primary reader backbone is 4-bit quantized \texttt{Qwen2.5-3B-\allowbreak Instruct-4bit}~\cite{qwen25_2024}. To verify plug-and-play cross-model generalization without re-tuning any QACF-RAG parameters, we additionally evaluate \texttt{Qwen2.5-\allowbreak 1.5B-\allowbreak Instruct-\allowbreak 4bit}, \texttt{Qwen2.5-\allowbreak 7B-\allowbreak Instruct-\allowbreak 4bit}, and \texttt{Llama-3.2-\allowbreak 3B-\allowbreak Instruct-\allowbreak 4bit}. All models use identical system prompts, deterministic greedy decoding ($\text{temperature}=0$), and \texttt{max\_tokens=20}.
+
+Quality is evaluated via official normalized \textbf{Exact Match (EM, \%)}, token-level \textbf{F1 Score (\%)}, and token-boundary \textbf{Subspan Match (SubEM, \%)}~\cite{ref27_liu2024lostinmiddle}. Efficiency is quantified via exact tokenizer \textbf{Average Prompt Tokens}, \textbf{Token Reduction (\%)}, warmed-up steady-state \textbf{Compression Latency $T_{\mathrm{comp}}$ (ms/query)}, \textbf{SLM Generation Latency $T_{\mathrm{gen}}$ (ms/query)}, \textbf{End-to-End Latency $T_{\mathrm{total}} = T_{\mathrm{comp}} + T_{\mathrm{gen}}$ (ms/query)}, and \textbf{Peak Metal Unified Memory (GB)}. Statistical significance between QACF-RAG and baselines is assessed via two-sided \textbf{10,000-iteration paired bootstrap resampling}~\cite{ref29_byerly2026scfallsshort}.

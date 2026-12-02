@@ -1,0 +1,48 @@
+\documentclass[9.5pt,a4paper]{article}
+\usepackage[top=1.45cm,bottom=1.45cm,left=1.9cm,right=1.9cm]{geometry}
+\usepackage{mathpazo}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.8pt}
+
+\begin{document}
+\thispagestyle{empty}
+
+\textbf{\large Submission Cover Letter}\\[3pt]
+December 2, 2026\\[6pt]
+\textbf{To:} The Editorial Office, \textit{Applied Sciences} (MDPI, ISSN 2076-3417)\\
+\textbf{Section / Special Issue:} Computing and Artificial Intelligence / Large Language Models, Retrieval-Augmented Generation, and Edge Intelligence\\
+\textbf{Manuscript Type:} Original Research Article\\
+\textbf{Title:} \textit{Query-Aware Adaptive Context Compression and Redundancy-Filtered Retrieval-Augmented Generation for Lightweight Language Models}\\
+\textbf{Author:} Yuntian Lan (School of AI and Advanced Computing, Xi'an Jiaotong-Liverpool University, Suzhou 215123, China)
+
+\vspace{4pt}
+Dear Editor-in-Chief and Academic Editors,
+
+I am pleased to submit my original research manuscript entitled \textbf{``Query-Aware Adaptive Context Compression and Redundancy-Filtered Retrieval-Augmented Generation for Lightweight Language Models''} for consideration for publication in \textit{Applied Sciences}.
+
+Deploying Small Language Models (SLMs, 1.5B--7B parameters) locally on consumer and edge devices offers compelling advantages in data privacy, deterministic latency, and zero cloud API cost. However, standard Retrieval-Augmented Generation (RAG) pipelines concatenate coarse Top-$K$ retrieved chunks containing 70\%--85\% topical distractor sentences and cross-passage semantic duplicates. Because edge SLMs possess constrained attention capacity, unrefined contexts induce severe ``Lost-in-the-Middle'' degradation and quadratic prefill overhead, while existing token-level prompt compressors (e.g., LLMLingua-2) either suffer from query-agnostic blindness or corrupt syntactic and named-entity integrity. Conversely, supervised sentence extractors and LLM-based compressors require costly multi-GPU training or incur compute inversion where compression exceeds reader inference cost.
+
+To address this gap, this study proposes \textbf{QACF-RAG}, a completely \textbf{training-free, plug-and-play post-retrieval context refinement framework} tailored for resource-constrained edge SLMs. Specifically, the principal contributions are fourfold:
+\begin{enumerate}[leftmargin=1.6em, itemsep=3pt, topsep=2pt, parsep=0pt]
+    \item \textbf{Discourse-Anchored Hybrid Dual-Signal Scoring \& Entity-Bridge Propagation:} Retrieved passages are decomposed into title-anchored sentence units to preserve coreference grounding, and evaluated via a two-stage lexical-to-neural cascade that fuses passage-contextualized cross-encoder probabilities with gated BM25 lexical-entity salience and cross-document entity-bridge propagation under bounded Lipschitz-continuous convex combination.
+    \item \textbf{Entity-Congruent Hinge Diversity-Regularized Set Selection (EC-Hinge):} Post-retrieval refinement is formulated as greedy marginal utility maximization with an entity-congruent stratified hinge penalty, provably bounding pairwise clone similarity while protecting parallel multi-hop predicates across distinct entities.
+    \item \textbf{Query-Complexity Dynamic Stopping, U-Shaped Anchoring, \& Compute-Inversion Elimination:} A zero-overhead complexity-dispersion stopping threshold dynamically adapts token budgets across single-hop and multi-hop queries, paired with passage-grouped U-shaped primacy--recency block anchoring and a formal critical sequence length guarantee eliminating edge compute inversion.
+    \item \textbf{Comprehensive Edge-Hardware Validation \& Full Reproducibility:} Evaluated on an Apple M6 edge workstation (32 GB Unified Memory) across 1,500 held-out test queries spanning \textit{HotpotQA}, \textit{2WikiMultiHopQA}, and \textit{TriviaQA}, seven competitive baselines, nine ablation variants, and four quantized 1.5B--7B SLMs (\texttt{Qwen2.5-1.5B/3B/7B-Instruct} and \texttt{Llama-3.2-3B-Instruct}), QACF-RAG achieves the highest macro-average accuracy across all four SLMs ($54.87\%$~EM, $62.85\%$~F1 on \texttt{Qwen2.5-3B}; $+6.66$~F1 over Naive Top-10 RAG and $+21.73$~F1 over LLMLingua-2) while cutting prompt tokens by $68.8\%$ ($1{,}592.2 \to 496.7$) and accelerating end-to-end query latency by $1.81\times\text{--}2.45\times$ within $1.44\text{--}4.58$~GB unified memory.
+\end{enumerate}
+
+I confirm that this manuscript is entirely original, has not been published previously, and is not under consideration for publication elsewhere. All datasets and pretrained backbones used in this study are publicly available under open-source licenses, and the complete modular source code, deterministic split manifests, raw prediction logs, and plotting scripts are publicly archived at \url{https://github.com/AlexSky009/QACF_RAG_Project} to guarantee full independent reproducibility. The author declares no conflicts of interest.
+
+Thank you very much for your time and consideration. I look forward to hearing from you and the reviewers.
+
+\vspace{6pt}
+Sincerely,\\[10pt]
+\textbf{Yuntian Lan}\\
+School of AI and Advanced Computing, Xi'an Jiaotong-Liverpool University\\
+111 Ren'ai Road, Suzhou Industrial Park, Suzhou 215123, China\\
+Email: \href{mailto:Yuntian.Lan26@student.xjtlu.edu.cn}{Yuntian.Lan26@student.xjtlu.edu.cn}
+
+\end{document}

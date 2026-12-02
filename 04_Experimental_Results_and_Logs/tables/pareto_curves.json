@@ -1,0 +1,326 @@
+[
+  {
+    "dataset": "hotpotqa",
+    "series": "QACF-RAG",
+    "param": 0.45,
+    "em": 48.2,
+    "f1": 60.21,
+    "tokens": 247.6,
+    "total_ms": 630.2
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "QACF-RAG",
+    "param": 0.26,
+    "em": 50.2,
+    "f1": 62.65,
+    "tokens": 307.0,
+    "total_ms": 680.0
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "QACF-RAG",
+    "param": 0.16,
+    "em": 50.0,
+    "f1": 61.72,
+    "tokens": 374.5,
+    "total_ms": 705.1
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "QACF-RAG",
+    "param": 0.1,
+    "em": 50.0,
+    "f1": 61.75,
+    "tokens": 448.7,
+    "total_ms": 377.2
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "QACF-RAG",
+    "param": 0.04,
+    "em": 51.4,
+    "f1": 63.44,
+    "tokens": 550.5,
+    "total_ms": 859.0
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "QACF-RAG",
+    "param": 0.01,
+    "em": 51.6,
+    "f1": 63.26,
+    "tokens": 818.0,
+    "total_ms": 1107.7
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.15,
+    "em": 46.8,
+    "f1": 59.48,
+    "tokens": 373.9,
+    "total_ms": 778.2
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.25,
+    "em": 47.8,
+    "f1": 58.78,
+    "tokens": 547.3,
+    "total_ms": 863.2
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.35,
+    "em": 47.4,
+    "f1": 59.36,
+    "tokens": 716.8,
+    "total_ms": 509.1
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.5,
+    "em": 49.4,
+    "f1": 61.96,
+    "tokens": 964.1,
+    "total_ms": 1110.7
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.7,
+    "em": 50.0,
+    "f1": 62.16,
+    "tokens": 1281.8,
+    "total_ms": 1328.7
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 1.0,
+    "em": 48.6,
+    "f1": 60.66,
+    "tokens": 1728.0,
+    "total_ms": 1560.9
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "BGE Chunk Top-K",
+    "param": 1,
+    "em": 30.2,
+    "f1": 38.49,
+    "tokens": 211.2,
+    "total_ms": 526.5
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "BGE Chunk Top-K",
+    "param": 2,
+    "em": 51.0,
+    "f1": 61.49,
+    "tokens": 329.4,
+    "total_ms": 643.7
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "BGE Chunk Top-K",
+    "param": 4,
+    "em": 51.0,
+    "f1": 62.26,
+    "tokens": 606.0,
+    "total_ms": 374.0
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "BGE Chunk Top-K",
+    "param": 6,
+    "em": 50.6,
+    "f1": 62.86,
+    "tokens": 886.0,
+    "total_ms": 995.4
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "BGE Chunk Top-K",
+    "param": 8,
+    "em": 51.6,
+    "f1": 62.26,
+    "tokens": 1180.0,
+    "total_ms": 1117.7
+  },
+  {
+    "dataset": "hotpotqa",
+    "series": "BGE Chunk Top-K",
+    "param": 10,
+    "em": 51.6,
+    "f1": 62.4,
+    "tokens": 1496.6,
+    "total_ms": 1333.6
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "QACF-RAG",
+    "param": 0.45,
+    "em": 38.4,
+    "f1": 44.33,
+    "tokens": 232.8,
+    "total_ms": 593.6
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "QACF-RAG",
+    "param": 0.26,
+    "em": 44.4,
+    "f1": 50.2,
+    "tokens": 289.5,
+    "total_ms": 591.7
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "QACF-RAG",
+    "param": 0.16,
+    "em": 45.8,
+    "f1": 52.13,
+    "tokens": 354.0,
+    "total_ms": 577.3
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "QACF-RAG",
+    "param": 0.1,
+    "em": 47.2,
+    "f1": 53.59,
+    "tokens": 420.0,
+    "total_ms": 348.9
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "QACF-RAG",
+    "param": 0.04,
+    "em": 45.4,
+    "f1": 52.12,
+    "tokens": 503.1,
+    "total_ms": 690.8
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "QACF-RAG",
+    "param": 0.01,
+    "em": 40.0,
+    "f1": 46.62,
+    "tokens": 706.9,
+    "total_ms": 900.9
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.15,
+    "em": 44.0,
+    "f1": 50.24,
+    "tokens": 302.2,
+    "total_ms": 514.2
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.25,
+    "em": 48.4,
+    "f1": 54.38,
+    "tokens": 427.9,
+    "total_ms": 521.2
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.35,
+    "em": 46.6,
+    "f1": 52.88,
+    "tokens": 552.5,
+    "total_ms": 405.6
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.5,
+    "em": 45.8,
+    "f1": 52.67,
+    "tokens": 737.4,
+    "total_ms": 650.9
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 0.7,
+    "em": 42.6,
+    "f1": 50.11,
+    "tokens": 971.2,
+    "total_ms": 555.9
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "Fixed-Ratio Sent",
+    "param": 1.0,
+    "em": 42.0,
+    "f1": 48.89,
+    "tokens": 1294.5,
+    "total_ms": 1158.2
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "BGE Chunk Top-K",
+    "param": 1,
+    "em": 22.6,
+    "f1": 25.66,
+    "tokens": 247.1,
+    "total_ms": 537.5
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "BGE Chunk Top-K",
+    "param": 2,
+    "em": 43.0,
+    "f1": 48.67,
+    "tokens": 400.9,
+    "total_ms": 681.7
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "BGE Chunk Top-K",
+    "param": 4,
+    "em": 40.2,
+    "f1": 46.99,
+    "tokens": 627.6,
+    "total_ms": 392.8
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "BGE Chunk Top-K",
+    "param": 6,
+    "em": 43.4,
+    "f1": 50.19,
+    "tokens": 802.7,
+    "total_ms": 928.4
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "BGE Chunk Top-K",
+    "param": 8,
+    "em": 41.2,
+    "f1": 46.72,
+    "tokens": 964.1,
+    "total_ms": 1020.5
+  },
+  {
+    "dataset": "2wikimultihopqa",
+    "series": "BGE Chunk Top-K",
+    "param": 10,
+    "em": 42.6,
+    "f1": 48.19,
+    "tokens": 1115.3,
+    "total_ms": 1194.6
+  }
+]

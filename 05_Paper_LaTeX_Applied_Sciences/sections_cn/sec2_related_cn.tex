@@ -1,0 +1,54 @@
+\section{相关工作}\label{sec:related}
+
+近期的系统性综述通常将现代 RAG 流水线划分为检索前（Pre-Retrieval）、检索（Retrieval）、检索后（Post-Retrieval）与生成（Generation）四个模块化阶段~\cite{ref45_huang2026ragsurvey,ref46_gao2026modularrag,ref49_zhu2025llm4ir}。在这一分类体系下，涵盖重排序、上下文过滤与提示压缩的“检索后精炼”环节是同时决定事实可靠性~\cite{ref47_ni2026trustworthyrag}与边缘推理效率~\cite{ref48_bai2026resourceefficient}的关键瓶颈。表~\ref{tab:taxonomy} 从处理粒度、查询感知性、免训练特性、冗余消除、动态预算、位置重排以及在边缘端 SLM 上的主要局限性等维度，对代表性技术路线与本文 QACF-RAG 进行了系统对比。
+
+\begin{table}[H]
+\caption{代表性 RAG 检索后上下文优化范式与本文 QACF-RAG 框架的系统分类学对比。}
+\label{tab:taxonomy}
+\begin{adjustwidth}{-\extralength}{0cm}
+\tablesize{\scriptsize}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\fulllength}{lccccccL}
+\toprule
+\textbf{方法 / 代表模型族} & \textbf{压缩粒度} & \textbf{查询感知} & \textbf{免训练} & \textbf{显式去重} & \textbf{动态预算} & \textbf{位置重排} & \textbf{在边缘端 SLM 上的主要局限性} \\
+\midrule
+困惑度剪枝 / LLM-DPC~\cite{li2025pcsurvey,ref01_hujinwu2026dcp} & 词元级 & 否 & 否 & 否 & 局部比例 & 否 & 破坏局部句法连贯性；小模型困惑度计算引发算力倒挂 \\
+LLMLingua-2~\cite{ref06_pan2024llmlingua2} & 词元级 & 否 & 否 (GPT-4蒸馏) & 否 & 可选 & 否 & 查询无关盲目剪枝导致多文档 QA 准确率大幅滑坡 \\
+LongLLMLingua~\cite{ref07_jiang2024longllmlingua} / Percep.~\cite{ref14_tang2025perception} & 文档+词元 & 是 & 准免训练(7B) & 否 & 排名线性 & 仅前置 & 双次 7B 前向传播（约 46 TFLOPs）；易截断专有实体 \\
+SelfCP~\cite{ref04_gao2024selfcp} / FINCH~\cite{ref05_corallo2024finch} & 软提示/KV & 是 & 仅 FINCH & 否 & 固定 $k$ & 汇聚 RoPE & 侵入式白盒嵌入注入或注意力钩子，不兼容量化引擎 \\
+RECOMP-Extr~\cite{ref09_xu2024recomp} / CPC~\cite{ref15_liskavets2025cpc} & 句子级 & 是 & 否 (SFT/LoRA) & 否 & 固定 $k/\tau$ & 原文档序 & 静态固定句数预算；纯稠密检索易漏召回生僻实体 \\
+FIT-RAG~\cite{ref02_mao2025fitrag} / CompAct~\cite{ref12_yoon2024compact} & 三句窗/摘要 & 是 & 否 (LLM微调) & 隐式 & 是 & 降序排列 & 依赖高昂目标 LLM 标注或高达 41.3 秒串行 7B 生成 \\
+EXIT~\cite{ref10_hwang2025exit} / Provence~\cite{ref11_chirkova2025provence} & 句子级 & 是 & 否 (90h/370K) & 否 & 固定阈值 & 原文档序 & 强监督训练开销大；独立打分保留跨段落同义克隆句 \\
+AttnComp~\cite{ref13_luo2025attncomp} & 文档/句子 & 是 & 可选微调 & 否 & Top-$P$ & 降序排列 & 需在万词长序列上运行 8B 模型的 13 层注意力（约 4B 参数） \\
+SETR~\cite{ref26_lee2025setr} / DRO~\cite{ref38_shi2026dro} & 段落集合 & 是 & 否 (8B SFT/EM) & 集合级 & 仅 SETR & 顺序无关 & 粗粒度整段保留仍携带约 75\% 的段内背景噪声句 \\
+MiniRAG~\cite{ref39_fan2026minirag} / DRAG~\cite{ref40_chen2025drag} & 异构图/句 & 是 & 是 & 图节点合并 & 固定 Top-$K$ & 降序排列 & 离线建图耗时 2,153 秒 / 查询 67.5 秒，或需 3 次 GPT-4o 调用 \\
+\midrule
+\textbf{QACF-RAG（本文方法）} & \textbf{标题锚定句} & \textbf{是 (双信号+桥接)} & \textbf{是 (100\%)} & \textbf{是 (EC-Hinge)} & \textbf{是 ($\psi, D_8$)} & \textbf{段落 U 型} & \textbf{低延迟 MPS 两阶段级联；零微调即插即用} \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+\subsection{面向轻量级与边缘端小语言模型的检索增强生成}\label{sec:related_slm}
+
+针对检索增强生成最佳实践的系统实证研究~\cite{wang2024bestpractices,jin2025flashrag}表明，在不修改冻结语言模型权重的前提下直接前置注入高相关性外部证据文档，即可显著提升开放域问答与多跳知识推理准确率。基于这一原理，近期发表于 \textit{Applied Sciences} 的多项工程应用研究已成功将轻量级 RAG 部署于小模型驱动的智能博物馆导览系统~\cite{applsci_jung2025sllmrag}、混合语义-结构化推理系统~\cite{applsci_lee2026hybridrag}、模式引导的数据库 SQL 自动生成~\cite{applsci_bozdemir2026schemarag}、企业资产管理决策合成~\cite{applsci_james2025ragassets} 以及金融财报精准问答~\cite{applsci_iaroshev2024finrag}。在前沿模型尺度上，OpenScholar~\cite{ref44_asai2026openscholar} 证实配备高精度检索重排的 8B 开源模型能够彻底消除文献引用幻觉并在科学综述任务上超越 GPT-4o，但该研究同时揭示：一旦向支持 128K 上下文的 8B 模型直接输入超过 10 篇未经精炼过滤的检索段落，生成质量便会出现急剧滑坡。
+
+在专门针对 1.5B--4B 超轻量级 SLM 的研究中，MiniRAG~\cite{ref39_fan2026minirag} 指出面向大型 LLM 设计的复杂知识图谱 RAG 流水线在紧凑小模型上普遍失效，进而提出了异构实体-文本块图索引机制；然而，MiniRAG 仅构建 35 篇文档的离线索引即需耗时 2,153 秒，单次在线查询延迟高达 67.5 秒，且仍向 SLM 输入粗粒度的 1,200 词元长文本块（总输入高达 6,000 词元）。另一代表性工作 DRAG~\cite{ref40_chen2025drag} 从云端教师模型（如 GPT-4o）向本地 SLM 蒸馏精炼证据与知识三元组，并在 8 款不同规模 SLM 上得出了极具启发性的实证定律：简洁完整的自然语言证据句（平均约 26 词元/句）始终稳定优于有损压缩的知识图谱三元组，且总上下文长度在 350--450 词元附近达到精度甜点区，此后继续堆叠冗余证据反而损害推理性能。遗憾的是，DRAG 在测试阶段每条查询仍需实时调用 3 次云端大模型 API，丧失了离线边缘独立部署能力。相比之下，本文 QACF-RAG 100\% 在本地真实检索语料上运行，无需任何离线建图开销与云端教师调用。
+
+\subsection{词元级剪枝、软提示压缩与 KV 缓存淘汰}\label{sec:related_token}
+
+离散词元剪枝方法试图通过剔除低信息量词元来直接缩短输入序列~\cite{li2025pcsurvey}。迭代式因果困惑度压缩器（如 LongLLMLingua~\cite{ref07_jiang2024longllmlingua}）引入了问题条件对比困惑度、文档相关性前置重排以及子序列实体恢复机制；Perception Compressor~\cite{ref14_tang2025perception} 则进一步结合苏格拉底式引导子问题与双斜率压缩率分配提升了长文本召回率。然而，因果困惑度压缩器在边缘端 SLM 场景下存在两大致命缺陷。第一，正如提示压缩综述~\cite{li2025pcsurvey}及 EXIT 的实测剖析~\cite{ref10_hwang2025exit}所示，利用 7B 因果压缩模型执行双次前向传播需消耗约 46.4~TFLOPs 算力——甚至远超 8B 阅读器直接处理未压缩原文所需的 13.0~TFLOPs。第二，LLMLingua-2~\cite{ref06_pan2024llmlingua2} 与基于分层强化学习的 LLM-DPC~\cite{ref01_hujinwu2026dcp} 虽然改用轻量级双向 RoBERTa/BERT 词元分类器将压缩显存降至约 2~GB，但其本质上属于\emph{查询无关（Query-Agnostic）}压缩：在 20 文档多源 RAG 场景下准确率从 75.7\% 暴跌至 46.2\%~\cite{ref06_pan2024llmlingua2}，且输出的破碎电报式短语会导致 7B 模型阅读性能跌破闭卷零样本基线~\cite{ref04_gao2024selfcp}。
+
+与之正交的白盒压缩路线或将长提示映射为连续软提示记忆向量（如 SelfCP~\cite{ref04_gao2024selfcp}），或在预填充阶段基于提示引导注意力逐层淘汰 KV 缓存状态（如 FINCH~\cite{ref05_corallo2024finch}）。然而，软提示向量依赖特定骨干网络的连接器训练与词嵌入层侵入式注入，无法兼容主流 MLX/GGUF 量化文本推理引擎；同时，机理可解释性研究~\cite{ref31_sun2026mechlight}表明，1.5B--7B 小模型内部的词元级注意力信号在长多文档输入上极易遭受停用词劫持（Stopword Hijacking）与相反方向的位置偏置干扰。
+
+\subsection{抽取式句子剪枝、混合信号打分与集合级证据选择}\label{sec:related_sentence}
+
+保留完整自然语言句子或细粒度原子命题单元~\cite{chen2024densex}能够天然守护局部句法结构、否定极性与实体间谓词关系~\cite{ref22_yan2025atomic}。RECOMP~\cite{ref09_xu2024recomp} 分别训练了双编码器抽取式压缩器与 T5 生成式摘要压缩器，不仅揭示了抽取式句子选择高达 +20.8~EM 的理论精度上限，还发现生成式摘要压缩在多跳 HotpotQA 上会产生高达 33\% 的事实幻觉与忠实度错误。后续有监督抽取方法不断强化上下文建模能力：FIT-RAG~\cite{ref02_mao2025fitrag} 基于目标大模型似然与自知识双标签在三句滑动窗口上微调 LoRA 打分器并引入多层感知机早停；CompAct~\cite{ref12_yoon2024compact} 指出 HuggingFace 下载量前列的模型中仍有 77.5\% 受限于 $\le 512$ 词元窗口，并训练了 7B 多轮迭代主动压缩器（但单次推理耗时达 41.3 秒~\cite{ref13_luo2025attncomp}）；CPC~\cite{ref15_liskavets2025cpc} 微调了 7B 双向跨度编码器以维护局部上下文完整性；EXIT~\cite{ref10_hwang2025exit} 在 42.7 万条句子标签上消耗 90 个 A100 GPU 小时微调 Gemma-2B；Provence~\cite{ref11_chirkova2025provence} 则将跨越 37 万条训练查询的大模型银标数据蒸馏至 435M 参数的 DeBERTa-v3 句子剪枝器中。
+
+尽管上述方法取得了优异精度，但它们均依赖繁重的有监督训练，且在推理时对候选句或段落进行\emph{独立打分}。稠密检索综述~\cite{ref20_zhao2024densesurvey}以及近期集合级选择代表作 SETR~\cite{ref26_lee2025setr} 与 DRO~\cite{ref38_shi2026dro} 严格证明：独立 Top-$k$ 排序会反复接纳覆盖同一推理跳的近似重复段落，从而将关键的互补或桥接证据排挤出预算窗口。与此同时，稀疏-稠密混合检索研究证明，纯稠密向量表示在分布外（OOD）场景下极易漏检生僻专有名词与精确数值约束~\cite{ref20_zhao2024densesurvey,ref34_cuconasu2024powerofnoise,zeng2025scalingsparsedense}；而将紧凑稠密语义表征（如 BGE~\cite{ref23_xiao2024cpack}、BGE-M3~\cite{ref24_chen2024m3embedding}）与高效稀疏词汇匹配~\cite{lu2024bm25s}通过有界凸混合函数融合~\cite{sawarkar2024blendedrag}，则能严格保持下游动态阈值截断所需的基数分值间距。不同于将延迟放大高达 $6\times$ 的多样本大模型置信度重排器~\cite{ref21_song2026lcr}或 8B 逐点重排大模型~\cite{ref25_yu2024rankrag}，本文 QACF-RAG 在单次免训练前向流程中将混合词汇-语义句子打分与实体一致性感知的多样性集合选择~\cite{zhang2025lexdiversity}有机统一。
+
+\subsection{噪声鲁棒性、位置偏置与查询复杂度自适应}\label{sec:related_robust}
+
+通过微调生成器提升 RAG 抗噪能力的方法——如 RetRobust~\cite{ref35_yoran2024retrobust}、Self-RAG~\cite{ref42_asai2024selfrag}、Chain-of-Note~\cite{ref36_yu2024chainofnote} 及智能体驱动的 TeaRAG~\cite{ref03_zhang2026tearag}——或如 Speculative RAG~\cite{ref43_wang2025speculativerag} 中的多实例并行草稿验证机制，要么完全未缩减输入提示长度，要么因生成冗长反思推理链导致解码延迟暴增 $19.7\times$~\cite{ref36_yu2024chainofnote}，抑或依赖多卡服务器集群。此外，粗粒度段落级自然语言推理（NLI）回退过滤~\cite{ref35_yoran2024retrobust}会误删仅包含局部单跳线索的桥接段落（在 2WikiMultiHopQA 上损失高达 14.1~F1），甚至在少样本（Few-Shot）提示下 1B--3B 小模型的自评估相关性信度仍近乎随机猜测（$\kappa \approx 0.01\text{--}0.19$）~\cite{ref37_meng2025qppgenre}。
+
+相反，推理对齐重排研究~\cite{jia2025bridging}、无监督查询性能预测（QPP）得分弥散度指标~\cite{ref37_meng2025qppgenre}、Adaptive-RAG~\cite{ref41_jeong2024adaptiverag} 以及 AttnComp~\cite{ref13_luo2025attncomp} 中的注意力熵分析一致揭示：指向明确的单跳事实查询呈现出尖锐的得分峰值分布，仅需极少精炼上下文；而组合多跳查询则呈现出平缓弥散的相关性分布，需要更宽广的互补证据覆盖。最后，综合 Liu 等人~\cite{ref27_liu2024lostinmiddle}发现的 U 型序列位置曲线（7B 模型具有极强的尾部近因效应）与 Gao 等人~\cite{ref30_gao2026uniah}在 U-NIAH 基准上的最新发现（单纯将高分证据逆序后置会污染 7B--8B 模型首端的黄金记忆区，导致准确率下降 10.8\%--16.9\%），直接启发了本文 QACF-RAG 的段落归组 U 型双边界锚定重排机制。

@@ -1,0 +1,87 @@
+\section{引言}\label{sec:intro}
+
+面向统一内存边缘处理器进行低比特量化的指令微调小语言模型（Small Language Models，SLMs，参数规模通常在 1.5B 至 7B 之间）的迅速成熟，正在深刻重塑本地人工智能系统的部署格局~\cite{ref48_bai2026resourceefficient,qwen25_2024,applsci_jung2025sllmrag}。与依赖云端托管的闭源大语言模型（Large Language Models，LLMs）相比，本地边缘端 SLM 能够提供严格的数据主权保障、零持续性 API 调用支出以及可预期的离线可用性，因而在企业文档自动化、临床辅助决策与个人知识库管理等场景展现出广阔价值~\cite{ref47_ni2026trustworthyrag,applsci_james2025ragassets,applsci_iaroshev2024finrag}。由于紧凑的参数化权重难以可靠记忆长尾实体事实或快速演化的外部语料，检索增强生成（Retrieval-Augmented Generation，RAG）已成为在不引入高昂梯度微调开销的前提下，利用非参数化外部证据锚定冻结 SLM 的标准范式~\cite{ref45_huang2026ragsurvey,ref49_zhu2025llm4ir,wang2024bestpractices}。近期的大规模实证研究进一步表明，配备高精度证据精炼机制的 8B 参数模型在知识密集型任务上完全能够匹敌甚至超越 70B 规模模型及商业闭源系统，而计算成本仅为其极小一部分~\cite{ref25_yu2024rankrag,ref44_asai2026openscholar}。
+
+尽管前景可观，将传统的“先检索、后拼接（Retrieve-then-Concatenate）”RAG 流水线直接迁移至资源受限的边缘端 SLM 时，仍面临严峻的上下文有效利用率瓶颈。虽然主流开源权重骨干模型在名义上支持 32K 至 128K 词元的超长上下文窗口，但大量实证评估一致证实，“名义上下文容量”绝不等同于“有效上下文利用能力”~\cite{ref27_liu2024lostinmiddle,ref30_gao2026uniah,ref44_asai2026openscholar}。首先，从系统效率视角看，因果自注意力机制在预填充（Prefill）阶段的计算复杂度随序列长度 $T$ 呈 $\mathcal{O}(T^{2}d)$ 二次方增长，而键值（Key--Value，KV）缓存显存占用呈 $\mathcal{O}(Td)$ 线性增长，导致数千词元的长提示成为消费级统一内存硬件上的核心延迟瓶颈~\cite{ref05_corallo2024finch,ref48_bai2026resourceefficient}。其次，从模型认知视角看，受控诊断基准表明语言模型对“主题高度相似但事实无关”的干扰项（Distractors）极为脆弱~\cite{amiraz2025distracting,ref34_cuconasu2024powerofnoise}。在 1B--7B 量化 SLM 上，干扰误差率随干扰段落数量 $m$ 与推理深度 $\mathrm{rs}$ 遵循陡峭的幂律分布 $E(m;\mathrm{rs}) \propto m^{\delta(\mathrm{rs})}$~\cite{ref33_yang2025gsmdc}：注入语义近似干扰项可使 4-bit 2.7B 小模型的问答准确率骤降达 46.8\%（7B 模型相对降幅甚至高达 68.2\%）~\cite{ref34_cuconasu2024powerofnoise}，在不可回答语境下跨主流 7B 检索增强模型诱发 73.1\%--95.8\% 的幻觉率~\cite{ref28_park2024robustralms}，且一旦上下文噪声比例超过 44\%，事实遗漏率便会激增 33.53\%~\cite{ref30_gao2026uniah}。此外，测试时多样本投票（自洽性解码 Self-Consistency）在 3B--8B SLM 上同样无法缓解此类错误，因为位置注意力偏置会在不同采样轨迹间诱发高度同源的相关性错误~\cite{ref29_byerly2026scfallsshort}。
+
+如图~\ref{fig:problem_overview} 所示，现有检索后上下文优化技术在配合轻量级边缘 SLM 部署时，普遍存在以下三大根本性局限：
+\begin{enumerate}
+    \item \textbf{粒度失配与词元级句法语义破坏：}粗粒度的段落级重排序器~\cite{jia2025bridging,ref25_yu2024rankrag}以完整的 150--300 词文本块为单位进行保留；即便成功命中包含标准答案的黄金段落，其中仍有 70\%--85\% 的句子属于背景铺垫，持续稀释紧凑 SLM 有限的注意力容量~\cite{chen2024densex,ref38_shi2026dro}。反之，离散词元级提示压缩器——如近期压缩综述~\cite{li2025pcsurvey}所归纳的 LongLLMLingua~\cite{ref07_jiang2024longllmlingua}、LLMLingua-2~\cite{ref06_pan2024llmlingua2}、Perception Compressor~\cite{ref14_tang2025perception} 以及强化学习驱动的 LLM-DPC~\cite{ref01_hujinwu2026dcp}——直接剪除孤立子词，生成残缺的电报式文本，极易剥离否定词、关系介词及多词元命名实体。尽管 175B 级云端巨型模型可凭借参数冗余恢复破碎句法，但实证研究一致指出，1.5B--7B 级 SLM 在面对碎片化词元序列时会出现灾难性的阅读理解崩塌~\cite{ref04_gao2024selfcp,ref10_hwang2025exit,ref15_liskavets2025cpc}。
+    \item \textbf{算力倒挂、监督训练开销与跨段落语义冗余：}基于因果困惑度（Perplexity）的压缩器~\cite{ref07_jiang2024longllmlingua,li2025pcsurvey}以及基于大模型分类的句子筛选器——如 EXIT~\cite{ref10_hwang2025exit}（需调用 2B 大模型遍历全量段落，消耗高达 35.44~TFLOPs 浮点算力）或 CompAct~\cite{ref12_yoon2024compact}（依赖 7B 模型多轮自回归摘要生成）——在边缘端会引发严重的\emph{算力倒挂（Compute Inversion）}：辅助压缩器消耗的计算量与内存甚至超过直接运行边缘 SLM 阅读器本身。与此同时，有监督抽取器与鲁棒 RAG 框架——包括 RECOMP~\cite{ref09_xu2024recomp}、FIT-RAG~\cite{ref02_mao2025fitrag}、Provence~\cite{ref11_chirkova2025provence}、Self-RAG~\cite{ref42_asai2024selfrag}、Chain-of-Note~\cite{ref36_yu2024chainofnote} 及 TeaRAG~\cite{ref03_zhang2026tearag}——不仅依赖高昂的大模型数据蒸馏或多卡微调，而且在筛选时对候选单元进行\emph{独立逐点打分}，缺乏跨段落克隆抑制；而传统实体盲目的稠密余弦去重又会误伤多跳比较问题中句式平行的异实体关键证据~\cite{ref26_lee2025setr,ref38_shi2026dro}。
+    \item \textbf{静态压缩预算与非对称位置注意力衰减：}单跳事实类查询通常仅需 1--3 句核心支撑证据，而多跳组合推理或跨实体比较查询则需要跨越不同文档的 4--8 句互补证据~\cite{ref13_luo2025attncomp,ref41_jeong2024adaptiverag}。固定句子数 Top-$k$ 或固定压缩率策略在简单查询上会过度保留噪声，而在复杂多跳查询上则会截断桥接推理链。此外，将保留证据按单调顺序排列，要么会牺牲紧邻问题尾部的近因注意力优势~\cite{ref27_liu2024lostinmiddle,ref34_cuconasu2024powerofnoise}，要么会因纯逆序排列而污染对 3B--8B SLM 至关重要的首端“黄金记忆区（Prime Memory Zone）”~\cite{ref30_gao2026uniah}。
+\end{enumerate}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\begin{tikzpicture}[
+    font=\sffamily\scriptsize,
+    box/.style={draw=black!70, rounded corners=3pt, minimum height=0.76cm, align=center, inner sep=4pt},
+    chunkbad/.style={draw=red!65!black, fill=red!7, rounded corners=2.5pt, inner sep=4pt, align=left},
+    chunkmid/.style={draw=orange!75!black, fill=orange!7, rounded corners=2.5pt, inner sep=4pt, align=left},
+    chunkgood/.style={draw=teal!75!black, fill=teal!7, rounded corners=2.5pt, inner sep=4pt, align=left},
+    arrow/.style={->, >=stealth, thick, draw=black!70}
+]
+% Row 1: Naive Top-K RAG
+\node[box, fill=gray!14, text width=3.0cm, font=\sffamily\scriptsize\bfseries] (r1_tag) at (0, 3.15) {(a) 朴素 Top-$K$ RAG\\（粗粒度段落直接拼接）};
+\node[chunkbad, text width=7.5cm] (r1_ctx) at (6.05, 3.15) {
+    \textbf{检索 Top-10 原始段落（约 1,050--2,200 词元）：}\\
+    $\bullet$ 含 75\%--85\% 主题近似干扰句与同名实体错位噪声\\
+    $\bullet$ 跨段落重复常见背景事实；多跳关键证据湮没于序列中部
+};
+\node[box, fill=red!11, draw=red!70!black, text width=3.55cm] (r1_out) at (12.55, 3.15) {
+    \textbf{边缘端 SLM 失效模式：}\\
+    “迷失在中间”注意力稀释\\
+    预填充缓慢且 KV 内存高企
+};
+\draw[arrow] (r1_tag) -- (r1_ctx);
+\draw[arrow] (r1_ctx) -- (r1_out);
+
+% Row 2: Token-Level Pruning
+\node[box, fill=gray!14, text width=3.0cm, font=\sffamily\scriptsize\bfseries] (r2_tag) at (0, 1.50) {(b) 词元级提示剪枝\\（如 LLMLingua 系列）};
+\node[chunkmid, text width=7.5cm] (r2_ctx) at (6.05, 1.50) {
+    \textbf{电报式碎片化词元流（约 450--750 词元）：}\\
+    $\bullet$ 查询无关打分均匀保留无关干扰段落的残缺骨架\\
+    $\bullet$ 误删介词、否定词、年份与生僻专有名词（句法断裂）
+};
+\node[box, fill=orange!12, draw=orange!75!black, text width=3.55cm] (r2_out) at (12.55, 1.50) {
+    \textbf{边缘端 SLM 性能崩塌：}\\
+    局部句法与实体指代受损\\
+    困惑度/分类器引入算力倒挂
+};
+\draw[arrow] (r2_tag) -- (r2_ctx);
+\draw[arrow] (r2_ctx) -- (r2_out);
+
+% Row 3: Proposed QACF-RAG
+\node[box, fill=blue!11, draw=blue!70!black, text width=3.0cm, font=\sffamily\scriptsize\bfseries] (r3_tag) at (0, -0.25) {(c) 本文 QACF-RAG\\（免训练话语级精炼）};
+\node[chunkgood, text width=7.5cm] (r3_ctx) at (6.05, -0.25) {
+    \textbf{精炼去重话语块（约 380--660 词元）：}\\
+    $\bullet$ \textbf{模块 1：}标题共指锚定切分 + 双信号与实体桥接 $\mathrm{Rel}(q,\tilde{s}_i)$\\
+    $\bullet$ \textbf{模块 2：}实体一致性感知铰链去重选择 $\mathrm{Gain}(\tilde{s}_i|q,\mathcal{C})$\\
+    $\bullet$ \textbf{模块 3：}复杂度动态预算 $\tau_{\mathrm{dyn}}(q)$ + 段落归组 U 型双端锚定
+};
+\node[box, fill=teal!14, draw=teal!75!black, text width=3.55cm] (r3_out) at (12.55, -0.25) {
+    \textbf{边缘端 SLM 精度效率双赢：}\\
+    \textbf{问答 EM 与 F1 显著提升 $\uparrow$}\\
+    \textbf{提示词元削减 65\%--72\% $\downarrow$}\\
+    \textbf{端到端推理延迟显著降低 $\downarrow$}
+};
+\draw[arrow] (r3_tag) -- (r3_ctx);
+\draw[arrow] (r3_ctx) -- (r3_out);
+\end{tikzpicture}
+\end{adjustwidth}
+\caption{面向边缘端量化小语言模型（SLMs）的三类检索后上下文处理范式概念对比：（\textbf{a}）标准 Top-$K$ 段落拼接面临段落内干扰句稀释、跨段落事实冗余及二次方预填充延迟；（\textbf{b}）词元级提示剪枝破坏紧凑模型的句法连贯性与实体指代完整性；（\textbf{c}）本文提出的免训练 QACF-RAG 将检索块精炼为经实体一致性去重、按查询复杂度动态分配预算并经 U 型双边界锚定的连贯话语块。}
+\label{fig:problem_overview}
+\end{figure}
+
+为在不引入任何模型训练、参数微调或云端 API 依赖的前提下协同攻克上述三大难题，本研究提出了一种专为边缘端轻量级 SLM 设计的免训练、即插即用检索后上下文精炼框架——\textbf{QACF-RAG}（\emph{Query-Aware Adaptive Context Compression and Redundancy-Filtered Retrieval-Augmented Generation}，查询感知自适应上下文压缩与冗余过滤检索增强生成）。QACF-RAG 将检索段落解耦为带文档标题共指锚定的话语句，通过快速混合词汇-稠密两阶段级联计算经段落上下文校准的双信号相关性得分与实体桥接传播增益，在实体一致性感知铰链余弦冗余惩罚下贪心选择互补证据句，依据查询复杂度与得分弥散度动态终止选择，并最终通过按段落归组的 U 型双边界锚定重组提示上下文。
+
+本研究的主要学术贡献归纳如下：
+\begin{itemize}
+    \item \textbf{免训练话语锚定双信号融合打分机制：}设计了带文档标题共指锚定的细粒度分句策略与两阶段混合候选初筛级联架构。依托有界单调混合打分融合原理~\cite{sawarkar2024blendedrag}，双信号打分器将交叉编码器深层语义校准概率与归一化 BM25 及生僻实体精确词汇覆盖度平滑融合，并通过并集候选短名单机制削减了近一半的交叉编码开销~\cite{chen2024densex}。
+    \item \textbf{实体一致性感知铰链多样性正则化集合选择（EC-Hinge）：}突破传统独立逐点 Top-$k$ 排序~\cite{ref26_lee2025setr}与实体盲目余弦扣减~\cite{zhang2025lexdiversity}的局限，提出了融合文档标题与实词一致性的分层铰链阈值去重算子，从理论上严格证明了入选证据集合的分层成对相似度上界与跨实体平行多跳证据零损耗性质。
+    \item \textbf{复杂度-弥散度联合动态预算、段落归组 U 型重排与消除算力倒挂解析定理：}提出了无需外部大模型路由器的零延迟动态早停阈值与自适应预算上限，配合段落归组首因-近因双边界锚定~\cite{ref27_liu2024lostinmiddle,ref30_gao2026uniah}抵消 U 型位置注意力衰减，并严格导出了统一内存边缘硬件上实现净端到端加速的临界序列长度充要条件。
+    \item \textbf{统一内存边缘硬件上的系统实证与可复现验证：}在配备 32~GB 统一内存的 Apple M6 边缘平台上，基于 \emph{HotpotQA}~\cite{liu2025hoprag}、\emph{2WikiMultiHopQA}~\cite{zhu2025chainrag} 与 \emph{TriviaQA}~\cite{jin2025flashrag} 三大权威基准、7 种竞争基线（含 BGE 段落重排序~\cite{ref23_xiao2024cpack}与微软 LLMLingua-2~\cite{ref06_pan2024llmlingua2}）、9 组模块消融变体以及 4 款 4-bit 量化 SLM（\texttt{Qwen2.5-1.5B/3B/7B-Instruct} 与 \texttt{Llama-3.2-3B-Instruct}）开展严格评测，证实 QACF-RAG 在显著提升问答准确率的同时大幅降低了提示长度与端到端推理延迟。
+\end{itemize}
+
+本文其余章节安排如下：第~\ref{sec:related} 节从四个研究脉络系统评述相关文献；第~\ref{sec:method} 节形式化定义 QACF-RAG 的算子架构、理论命题与复杂度分析；第~\ref{sec:setup} 节详述基准数据集、无泄漏实验协议、基线方法与边缘硬件环境；第~\ref{sec:results} 节展示主实验对比、全量帕累托前沿、参数敏感性、消融研究、跨模型泛化及定性案例追踪；第~\ref{sec:discussion} 节深入探讨部署机理与局限性；第~\ref{sec:conclusion} 节总结全文。

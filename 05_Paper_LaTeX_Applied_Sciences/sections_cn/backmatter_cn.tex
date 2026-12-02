@@ -1,0 +1,50 @@
+\vspace{6pt}
+
+\authorcontributions{本研究的研究构思、方法论设计、软件编程实现、实验验证、形式化理论证明、数据整理、可视化制图及中英文手稿撰写修订均由独立作者蓝昀天（Yuntian Lan）完成。作者已审阅并同意本手稿的最终提交版本。}
+
+\funding{本研究未接受任何外部基金资助。}
+
+\institutionalreview{不适用。本研究仅使用公开可获取的开放域百科自然语言问答基准数据集（源自维基百科公开条目文本），不涉及任何人类受试者、动物实验或个人身份隐私信息。}
+
+\informedconsent{不适用。}
+
+\dataavailability{本研究评测所使用的三大基准数据集均可通过 HuggingFace Datasets 平台公开获取：\textit{HotpotQA}（\url{https://huggingface.co/datasets/hotpotqa/hotpot_qa}，访问日期：2026年12月2日）、\textit{2WikiMultiHopQA}（\url{https://huggingface.co/datasets/framolfese/2WikiMultihopQA}，访问日期：2026年12月2日）以及 \textit{TriviaQA}（\url{https://huggingface.co/datasets/mandarjoshi/trivia_qa}，访问日期：2026年12月2日）。实验所调用的全部预训练编码器（\texttt{BAAI/\allowbreak bge-\allowbreak reranker-\allowbreak base}、\texttt{BAAI/\allowbreak bge-\allowbreak small-\allowbreak en-\allowbreak v1.5} 与 \texttt{microsoft/\allowbreak llmlingua-2-\allowbreak bert-\allowbreak base-\allowbreak multilingual-\allowbreak cased-\allowbreak meetingbank}）以及 4-bit 量化小语言模型（\texttt{mlx-community/\allowbreak Qwen2.5-\allowbreak 1.5B-\allowbreak Instruct-\allowbreak 4bit}、\texttt{mlx-community/\allowbreak Qwen2.5-\allowbreak 3B-\allowbreak Instruct-\allowbreak 4bit}、\texttt{mlx-community/\allowbreak Qwen2.5-\allowbreak 7B-\allowbreak Instruct-\allowbreak 4bit} 与 \texttt{mlx-community/\allowbreak Llama-3.2-\allowbreak 3B-\allowbreak Instruct-\allowbreak 4bit}）均遵循开源许可协议公开可用。完整的模块化 Python 源码、确定性 SHA-256 数据集划分清单、逐样本 JSONL 原始预测日志、配对自助显著性检验脚本及矢量图表生成脚本均已公开托管于 GitHub 代码仓库：\url{https://github.com/AlexSky009/QACF_RAG_Project}（访问日期：2026年12月2日）。}
+
+\acknowledgments{在本手稿准备过程中，作者使用了生成式人工智能辅助工具协助代码格式整理、绘图脚本排版与双语语法润色。作者已对全部输出内容进行了逐一核验、审校与修订，并对本文全部学术内容的真实性与准确性承担完全责任。}
+
+\conflictsofinterest{作者声明不存在任何利益冲突。}
+
+\clearpage
+\abbreviations{主要缩略语对照表（Abbreviations）}{%
+本文主要使用的英文缩略语及中文释义对照如下：\\
+
+\noindent
+\begin{tabular}{@{}lp{11.0cm}@{}}
+BM25 & Best Matching 25（最佳匹配 25 概率词汇检索模型） \\
+BPE & Byte-Pair Encoding（字节对编码分词） \\
+CE & Cross-Encoder（交叉编码器） \\
+EC-Hinge & Entity-Congruent Hinge Redundancy Regularization（实体一致性感知铰链冗余正则化） \\
+EM & Exact Match（精确匹配率） \\
+FLOPs & Floating-Point Operations（浮点运算次数） \\
+FP16 & 16-Bit Floating-Point Precision（半精度浮点格式） \\
+IDF & Inverse Document Frequency（逆文档频率） \\
+KG & Knowledge Graph（知识图谱） \\
+KV & Key--Value（自注意力键值缓存） \\
+LLM & Large Language Model（大语言模型） \\
+LoRA & Low-Rank Adaptation（低秩自适应微调） \\
+MLX & Apple Silicon Array and Machine Learning Framework（苹果统一内存机器学习框架） \\
+MMR & Maximal Marginal Relevance（最大边际相关性） \\
+MPS & Metal Performance Shaders（苹果 Metal 高性能计算着色器后端） \\
+NLI & Natural Language Inference（自然语言推理） \\
+PPL & Perplexity（语言模型困惑度） \\
+QA & Question Answering（自然语言问答） \\
+QACF-RAG & Query-Aware Adaptive Context Compression and Redundancy-Filtered RAG（本文框架） \\
+QPP & Query Performance Prediction（查询性能预测） \\
+RAG & Retrieval-Augmented Generation（检索增强生成） \\
+RALM & Retrieval-Augmented Language Model（检索增强语言模型） \\
+RoPE & Rotary Position Embedding（旋转位置编码） \\
+RRF & Reciprocal Rank Fusion（倒数排名融合） \\
+SFT & Supervised Fine-Tuning（有监督指令微调） \\
+SLM & Small Language Model（小语言模型） \\
+SubEM & Token-Boundary Subspan Exact Match（词元边界子串精确匹配率）
+\end{tabular}}

@@ -1,0 +1,225 @@
+\section{实验结果与深度分析}\label{sec:results}
+
+\subsection{开发集上的无泄漏超参数标定}\label{sec:res_dev}
+
+在对任何保留测试集开展评测之前，我们严格在全量互斥开发集（Development Set，共 300 条验证查询，每数据集各 100 条）上以词元正则化效用函数 $\mathcal{U}_{\mathrm{dev}} = \mathrm{F1} - 0.008\max(0, \bar{T}_{\mathrm{prompt}} - 510)$ 为目标标定了核心权衡参数 $(\alpha, \beta, \gamma_{0})$。在候选网格搜索中，$(\alpha = 0.75, \beta = 0.35, \gamma_{0} = 0.10)$ 取得了最高综合验证效用（$\mathcal{U}_{\mathrm{dev}} = 59.565$，$\mathrm{EM} = 52.00\%$，$\mathrm{F1} = 59.56\%$，平均提示长度 $\bar{T}_{\mathrm{prompt}} = 491.8$ 词元），较过度偏重深层语义权重的配置 $(\alpha = 0.90, \beta = 0.45, \gamma_{0} = 0.10)$ 高出 $+1.95$ 个 F1 百分点（$59.56\%$ 对比 $57.61\%$）。这一结果在独立验证集上直接证实：保留 $25\%$ 的语义门控词汇-实体权重（$1 - \alpha = 0.25$）能够有效保护生僻专有名词、四位年份与精确数字约束，弥补纯交叉编码器概率平滑带来的细节损失。其余全部结构先验常数（$\theta_{\mathrm{dup}} = 0.76$，$\theta_{\mathrm{cross}} = 0.90$，$\tau_{\mathrm{lex}} = 0.50$，$\omega_{b} = 0.38$，$\lambda_{c} = 0.45$，$K_{p} = 16$，$\rho_{0} = 0.33$，$\kappa_{c} = 0.12$）均依据领域标准默认先验（对齐 $0.33\text{--}0.35$ 基线压缩区间与 $50\%$ 候选短名单预算）一次性设定，未进行任何特定数据集网格搜索，并原封不动地迁移至全部三大测试基准及四款量化 SLM 骨干模型上。
+
+\subsection{三大基准数据集上的主实验对比结果}\label{sec:res_main}
+
+表~\ref{tab:main_results} 汇报了在 Apple M6 统一内存平台上，以 4-bit 量化 \texttt{Qwen2.5-3B-Instruct} 为阅读器时，QACF-RAG 与 7 种基线方法在 1,500 条严格隔离测试样本（每个数据集 $N = 500$）上的全面评测结果及双侧 10,000 次配对自助检验显著性水平。
+
+\begin{table}[H]
+\caption{在 \textit{HotpotQA}、\textit{2WikiMultiHopQA} 与 \textit{TriviaQA} 三大测试集上的主实验对比结果（每数据集 $N = 500$ 条盲测查询；主阅读器：\texttt{Qwen2.5-3B-Instruct-4bit}）。\textbf{粗体}表示检索增强方法中的最优结果，\underline{下划线}表示次优结果。QACF-RAG 相对于各基线在 F1 上的 10,000 次配对自助检验显著性标记：$^{*}p < 0.05$，$^{**}p < 0.01$，$^{***}p < 0.001$。}
+\label{tab:main_results}
+\begin{adjustwidth}{-\extralength}{0cm}
+\tablesize{\scriptsize}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\fulllength}{l>{\raggedright\arraybackslash}Xccccccccc}
+\toprule
+\textbf{数据集} & \textbf{对比方法} & \textbf{EM (\%)} & \textbf{F1 (\%)} & \textbf{SubEM (\%)} & \textbf{提示词元} & \textbf{削减率(\%)} & $\boldsymbol{T_{\mathrm{comp}}}$\textbf{(ms)} & $\boldsymbol{T_{\mathrm{gen}}}$\textbf{(ms)} & $\boldsymbol{T_{\mathrm{total}}}$\textbf{(ms)} & \textbf{加速比} \\
+\midrule
+\multirow{8}{*}{\textbf{HotpotQA}}
+ & B1：直接闭卷生成 (No-RAG) & 15.20 & 19.83$^{***}$ & 15.60 & 86.1 & --- & 0.0 & 146.3 & 146.3 & --- \\
+ & B2：朴素 Top-10 RAG~\cite{wang2024bestpractices} & 45.60 & 57.43$^{*}$ & 48.60 & 1496.6 & 0.0 & 0.0 & 728.2 & 728.2 & 1.00$\times$ \\
+ & B3：BM25 段落 Top-4~\cite{lu2024bm25s} & 44.00 & 53.95$^{***}$ & 46.60 & 643.8 & 57.0 & 2.7 & 305.2 & \textbf{307.9} & \textbf{2.37$\times$} \\
+ & B4：BGE 段落 Top-4~\cite{ref23_xiao2024cpack} & \textbf{51.00} & \textbf{62.26} & \textbf{53.00} & 606.0 & 59.5 & 81.2 & 292.7 & \underline{374.0} & \underline{1.95$\times$} \\
+ & B5：固定比例句子 (35\%) & 47.40 & 59.36 & 51.20 & 716.8 & 52.1 & 137.8 & 371.4 & 509.1 & 1.43$\times$ \\
+ & B6：稠密 MMR 句子~\cite{zhang2025lexdiversity} & 47.60 & 58.39 & 50.20 & 701.3 & 53.1 & 81.2 & 336.3 & 417.5 & 1.74$\times$ \\
+ & B7：LLMLingua-2 (33\%)~\cite{ref06_pan2024llmlingua2} & 25.20 & 34.93$^{***}$ & 27.20 & \underline{569.1} & \underline{62.0} & 173.5 & \underline{279.1} & 452.7 & 1.61$\times$ \\
+ & \textbf{QACF-RAG（本文方法）} & \underline{50.00} & \underline{61.75} & \underline{52.00} & \textbf{448.7} & \textbf{70.0} & 143.8 & \textbf{233.4} & 377.2 & 1.93$\times$ \\
+\midrule
+\multirow{8}{*}{\textbf{2WikiMultiHop}}
+ & B1：直接闭卷生成 (No-RAG) & 21.60 & 23.44$^{***}$ & 21.60 & 81.9 & --- & 0.0 & 106.8 & 106.8 & --- \\
+ & B2：朴素 Top-10 RAG~\cite{wang2024bestpractices} & 34.00 & 39.64$^{***}$ & 37.20 & 1115.3 & 0.0 & 0.0 & 500.5 & 500.5 & 1.00$\times$ \\
+ & B3：BM25 段落 Top-4~\cite{lu2024bm25s} & 36.20 & 40.54$^{***}$ & 37.60 & 634.1 & 43.2 & 2.3 & 313.9 & \textbf{316.2} & \textbf{1.58$\times$} \\
+ & B4：BGE 段落 Top-4~\cite{ref23_xiao2024cpack} & 40.20 & 46.99$^{**}$ & 45.40 & 627.6 & 43.7 & 79.7 & 313.0 & 392.8 & 1.27$\times$ \\
+ & B5：固定比例句子 (35\%) & \underline{46.60} & \underline{52.88} & \textbf{51.60} & 552.5 & 50.5 & 108.1 & 297.5 & 405.6 & 1.23$\times$ \\
+ & B6：稠密 MMR 句子~\cite{zhang2025lexdiversity} & 40.80 & 45.66$^{***}$ & 44.20 & 536.2 & 51.9 & 72.3 & 280.9 & 353.2 & 1.42$\times$ \\
+ & B7：LLMLingua-2 (33\%)~\cite{ref06_pan2024llmlingua2} & 20.80 & 25.69$^{***}$ & 24.00 & \underline{428.4} & \underline{61.6} & 140.9 & \textbf{229.5} & 370.4 & 1.35$\times$ \\
+ & \textbf{QACF-RAG（本文方法）} & \textbf{47.20} & \textbf{53.59} & \underline{51.20} & \textbf{420.0} & \textbf{62.3} & 113.1 & \underline{235.8} & \underline{348.9} & \underline{1.43$\times$} \\
+\midrule
+\multirow{8}{*}{\textbf{TriviaQA}}
+ & B1：直接闭卷生成 (No-RAG) & 30.80 & 36.28$^{***}$ & 32.80 & 84.5 & --- & 0.0 & 107.0 & 107.0 & --- \\
+ & B2：朴素 Top-10 RAG~\cite{wang2024bestpractices} & 65.40 & 71.51 & 71.60 & 2164.6 & 0.0 & 0.0 & 945.2 & 945.2 & 1.00$\times$ \\
+ & B3：BM25 段落 Top-4~\cite{lu2024bm25s} & 64.20 & 70.61 & 69.20 & 927.1 & 57.2 & 4.1 & 405.1 & \textbf{409.2} & \textbf{2.31$\times$} \\
+ & B4：BGE 段落 Top-4~\cite{ref23_xiao2024cpack} & \underline{67.00} & 72.56 & 71.00 & 931.2 & 57.0 & 93.2 & 407.1 & 500.3 & 1.89$\times$ \\
+ & B5：固定比例句子 (35\%) & 66.80 & 72.09 & 71.40 & 1018.7 & 52.9 & 204.0 & 442.7 & 646.7 & 1.46$\times$ \\
+ & B6：稠密 MMR 句子~\cite{zhang2025lexdiversity} & 66.80 & \underline{72.96} & \underline{72.00} & 964.1 & 55.5 & 116.7 & 420.8 & 537.5 & 1.76$\times$ \\
+ & B7：LLMLingua-2 (33\%)~\cite{ref06_pan2024llmlingua2} & 55.40 & 62.75$^{***}$ & 60.80 & \underline{777.5} & \underline{64.1} & 251.8 & \underline{353.2} & 605.0 & 1.56$\times$ \\
+ & \textbf{QACF-RAG（本文方法）} & \textbf{67.40} & \textbf{73.20} & \textbf{72.80} & \textbf{621.4} & \textbf{71.3} & 186.9 & \textbf{285.9} & \underline{472.8} & \underline{2.00$\times$} \\
+\midrule
+\multirow{7}{*}{\textbf{三库宏平均}}
+ & B2：朴素 Top-10 RAG & 48.33 & 56.19 & 52.47 & 1592.2 & 0.0 & 0.0 & 724.6 & 724.6 & 1.00$\times$ \\
+ & B3：BM25 段落 Top-4 & 48.13 & 55.03 & 51.13 & 735.0 & 52.5 & 3.0 & 341.4 & \textbf{344.4} & \textbf{2.10$\times$} \\
+ & B4：BGE 段落 Top-4 & 52.73 & 60.60 & 56.47 & 721.6 & 53.4 & 84.7 & 337.6 & 422.3 & 1.72$\times$ \\
+ & B5：固定比例句子 (35\%) & \underline{53.60} & \underline{61.44} & \underline{58.07} & 762.7 & 51.8 & 150.0 & 370.5 & 520.5 & 1.39$\times$ \\
+ & B6：稠密 MMR 句子 & 51.73 & 59.00 & 55.47 & 733.9 & 53.5 & 90.1 & 346.0 & 436.1 & 1.66$\times$ \\
+ & B7：LLMLingua-2 (33\%) & 33.80 & 41.12 & 37.33 & \underline{591.7} & \underline{62.6} & 188.7 & \underline{287.3} & 476.0 & 1.52$\times$ \\
+ & \textbf{QACF-RAG（本文方法）} & \textbf{54.87} & \textbf{62.85} & \textbf{58.67} & \textbf{496.7} & \textbf{67.9} & 147.9 & \textbf{251.7} & \underline{399.6} & \underline{1.81$\times$} \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+从表~\ref{tab:main_results} 中可以提炼出四项核心实证结论：
+\begin{enumerate}
+    \item \textbf{相较于未压缩朴素 RAG 实现问答精度全面夺冠与 68.8\% 词元削减的“双向共赢”：}在全部 1,500 条测试查询上，QACF-RAG 在所有 8 种方法中包揽了\textbf{最高的三库宏平均 EM（$54.87\%$）、宏平均 F1（$62.85\%$）与宏平均 SubEM（$58.67\%$）}，同时仅需\textbf{最少的平均输入提示词元（$496.7$ 词元，而朴素 Top-10 RAG 高达 $1{,}592.2$ 词元，总词元削减率达 $68.8\%$，分数据集宏平均削减率达 $67.9\%$）}。QACF-RAG 不仅未以牺牲精度换取压缩率，反而在三大基准上全面超越未压缩 Top-10 RAG：在 HotpotQA 上显著提升 $+4.40$~EM / $+4.32$~F1（$p = 0.0476$ / $p = 0.0364$），在 2WikiMultiHopQA 上大幅提升 $+13.20$~EM / $+13.95$~F1（$p < 0.0001$），在 TriviaQA 上亦提升 $+2.00$~EM / $+1.69$~F1，直接证实剥离主题近似干扰句能够将紧凑 3B 注意力头从“迷失在中间”稀释效应中解救出来~\cite{ref27_liu2024lostinmiddle,ref33_yang2025gsmdc}。
+    \item \textbf{相较于词元级压缩方法（LLMLingua-2）呈现压倒性优势：}尽管微软 LLMLingua-2~\cite{ref06_pan2024llmlingua2} 处于相近压缩区间（宏平均 $591.7$ 词元），但其查询无关的子词剪枝严重破坏了 3B SLM 绑定语义角色的局部语法，在 2WikiMultiHopQA 上的准确率甚至跌破闭卷无检索基线（$20.80\%$ 对比 $21.60\%$~EM）。QACF-RAG 在 HotpotQA、2WikiMultiHopQA 与 TriviaQA 上分别大幅超越 LLMLingua-2 达 \textbf{$+26.82$~F1、$+27.90$~F1 与 $+10.45$~F1（三库均满足 $p < 0.0001$，宏平均领先 $+21.73$~F1）}，同时词元消耗反而再少 $16.1\%$（$496.7$ 对比 $591.7$），每条查询端到端耗时再快 $76.4$~ms（$399.6$~ms 对比 $476.0$~ms）。
+    \item \textbf{彻底破解粗粒度段落基线与静态句子基线的跨任务失衡困境：}表~\ref{tab:main_results} 揭示了 B4（BGE 段落 Top-4）与 B5（固定比例句子 Top-35\%）之间的结构性跷跷板矛盾：在双跳 HotpotQA 上，两篇黄金段落可装入 Top-4 段落槽位，B4 在 $606.0$ 词元下达到 $62.26\%$~F1，而缺乏去重与段落整合的 B5 在消耗 $716.8$ 词元下反而跌至 $59.36\%$~F1；然而在涉及 2 至 4 个不同实体的 2WikiMultiHopQA 上，粗粒度段落迅速耗尽 Top-4 名额，导致 B4 暴跌至 $46.99\%$~F1，而细粒度句子选择 B5 升至 $52.88\%$~F1。依托 EC-Hinge 实体一致性门控，QACF-RAG 完美化解了这一矛盾：\textbf{在 2WikiMultiHopQA（EM $47.20\%$、F1 $53.59\%$，显著超越 B4 达 $+6.60$~F1，$p = 0.0027$；超越 B6 达 $+7.93$~F1，$p = 0.0004$）与 TriviaQA（EM $67.40\%$、F1 $73.20\%$、SubEM $72.80\%$）两大基准上均独占鳌头排名第一}，在 HotpotQA 上与 B4 无统计学差异（$61.75\%$ 对比 $62.26\%$~F1，$p = 0.7718$），同时节省了 \textbf{$26.0\%\text{--}39.0\%$ 的提示词元}，并在所有神经网络增强 RAG 方法中取得了\textbf{最快的端到端推理速度（宏平均 $399.6$~ms）}。
+    \item \textbf{切实落地的边缘硬件净加速增益：}与命题~\ref{prop:speedup} 高度吻合，QACF-RAG 的两阶段 MPS 级联前端仅耗时 $113.1\text{--}186.9$~ms（宏平均 $147.9$~ms），而其换来的 SLM 预填充与解码时间缩减高达 $472.9$~ms（从 $724.6$~ms 降至 $251.7$~ms），由此兑现了宏平均 \textbf{$1.81\times$}（在长文本 TriviaQA 上达 $2.00\times$）的真实端到端净加速。
+\end{enumerate}
+
+\subsection{精度-效率帕累托前沿与超参数敏感性分析}\label{sec:res_pareto}
+
+鉴于表~\ref{tab:main_results} 中 QACF-RAG 的默认工作点词元预算（$420.0\text{--}448.7$ 词元）远比 B4（$606.0\text{--}627.6$ 词元）与 B5（$552.5\text{--}716.8$ 词元）更为紧凑，图~\ref{fig:pareto} 进一步在 HotpotQA 与 2WikiMultiHopQA 的全量 $N = 500$ 保留测试集上绘制了跨越六个连续词元预算区间的精度-效率帕累托前沿（Pareto Frontier）。
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig3_pareto_frontier_cn.pdf}
+\end{adjustwidth}
+\caption{基于 \texttt{Qwen2.5-3B-Instruct-4bit} 在全量 $N = 500$ 保留测试集上绘制的（\textbf{a}）\textit{HotpotQA} 与（\textbf{b}）\textit{2WikiMultiHopQA} 答案 F1（\%）对平均输入提示词元长度的精度-效率帕累托前沿曲线。离散散点精确对应表~\ref{tab:main_results} 中的各参考工作点。}
+\label{fig:pareto}
+\end{figure}
+
+如图~\ref{fig:pareto}a 所示，在全量 HotpotQA（$N = 500$）上，QACF-RAG 覆盖了 $247.6$ 至 $818.0$ 词元的广阔区间并在同词元预算下持续领先：在仅消耗 $307.0$ 词元（$\gamma_{0} = 0.26$）时，QACF-RAG 即达到 $62.65\%$~F1（$50.20\%$~EM），不仅超越 BGE 段落 Top-2（$329.4$ 词元下 $61.49\%$~F1），甚至以少用 $49.3\%$ 词元的代价超越了 BGE 段落 Top-4（$606.0$ 词元下 $62.26\%$~F1）；在默认标定工作点 $\gamma_{0} = 0.10$（$448.7$ 词元）处与表~\ref{tab:main_results} 完全吻合（$61.75\%$~F1）；当放宽至 $550.5$ 词元（$\gamma_{0} = 0.04$）时，QACF-RAG 攀升至 \textbf{$63.44\%$~F1（$51.40\%$~EM）——分别超越 BGE 段落 Top-4（$62.26\%$）达 $+1.18$~F1、超越固定比例句子筛选（$716.8$ 词元下 $59.36\%$）达 $+4.08$~F1}。在 2WikiMultiHopQA（图~\ref{fig:pareto}b）上，QACF-RAG 恰好在默认工作点（$\gamma_{0} = 0.10$，$420.0$ 词元，$53.59\%$~F1 / $47.20\%$~EM）达到精度峰值，在全部 $K \in \{1, \dots, 10\}$ 上全面压制 BGE 段落重排（后者即便在 $802.7$ 词元下最高仅 $50.19\%$~F1）；而当阈值过度放宽至 $\gamma_{0} = 0.01$（$706.9$ 词元）时，同姓氏实体干扰句的涌入使 F1 回落至 $46.62\%$，在真实数据上精确印证了第~\ref{sec:method_budget} 节所述的干扰幂律定律。
+
+为进一步检验模型对超参数摄动的稳健性，图~\ref{fig:sensitivity} 考察了 $5 \times 5$ 的 $(\alpha, \beta)$ 参数网格（$N = 200$ 条 HotpotQA 查询）及基础动态早停比例 $\gamma_{0} \in [0.01, 0.45]$ 下的权衡曲线。在图~\ref{fig:sensitivity}a 中，当 $\alpha \to 0.0$（退化为无交叉编码器语义校准的纯词汇打分）时，F1 跌至 $57.2\%\text{--}59.5\%$ 且提示长度膨胀至 $615$ 词元以上；反之，在整个内部参数域 $\alpha \in [0.35, 1.00] \times \beta \in [0.20, 0.85]$ 内，F1 始终高度稳定在 $61.1\%\text{--}63.7\%$ 之间，证明 QACF-RAG 绝不依赖脆弱的单点调参。在标定值 $\alpha = 0.75$ 下，将 $\beta$ 从 $0.00$ 提升至 $0.35\text{--}0.60$ 在剔除冗余克隆（词元由 $443.6$ 降至 $433.4$）的同时，将 F1 从 $60.03\%$ 稳步提升至 $61.94\%\text{--}61.95\%$。图~\ref{fig:sensitivity}b 证实 $\gamma_{0} \in [0.04, 0.26]$ 构成了平滑的精度-效率甜点区（$307.0\text{--}550.5$ 词元，$61.7\%\text{--}63.4\%$~F1）。
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig4_sensitivity_heatmap_cn.pdf}
+\end{adjustwidth}
+\caption{\textit{HotpotQA} 上的超参数敏感性分析：（\textbf{a}）双信号融合权重 $\alpha \in [0, 1]$ 与 EC-Hinge 冗余惩罚系数 $\beta \in [0, 0.85]$ 的二维 F1 热力图（$N = 200$）；（\textbf{b}）基础动态早停比例 $\gamma_{0} \in [0.01, 0.45]$ 下的 F1 精度与平均提示词元数双轴权衡曲线（$N = 500$）。}
+\label{fig:sensitivity}
+\end{figure}
+
+\subsection{逐模块消融实验与细粒度推理类型分层剖析}\label{sec:res_ablation}
+
+为严格分离并量化 QACF-RAG 中每一项核心组件的因果贡献，表~\ref{tab:ablation} 与图~\ref{fig:ablation}a 在三大基准上评估了 9 组系统性消融变体（每个数据集 $N = 200$ 条测试样本，每组变体合计 $600$ 条查询）。尤为有力的是：\textbf{移除任意单一模块均会导致三数据集宏平均 EM 与 F1 相较于完整版 QACF-RAG（$54.67\%$~EM，$63.07\%$~F1）发生一致退化}。
+
+\begin{table}[H]
+\caption{在 \textit{HotpotQA}、\textit{2WikiMultiHopQA} 与 \textit{TriviaQA} 上的逐模块消融实验结果（每数据集 $N = 200$，阅读器为 \texttt{Qwen2.5-3B-Instruct-4bit}）。相对于完整版 QACF-RAG 的配对自助检验显著性标记：$^{*}p < 0.05$，$^{**}p < 0.01$。}
+\label{tab:ablation}
+\begin{adjustwidth}{-\extralength}{0cm}
+\tablesize{\scriptsize}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\fulllength}{>{\raggedright\arraybackslash}Xcccccccccc}
+\toprule
+\multirow{2}{*}{\textbf{消融模型变体}} & \multicolumn{2}{c}{\textbf{HotpotQA}} & \multicolumn{2}{c}{\textbf{2WikiMultiHopQA}} & \multicolumn{2}{c}{\textbf{TriviaQA}} & \multicolumn{4}{c}{\textbf{三数据集宏平均指标}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-11}
+ & \textbf{EM} & \textbf{F1} & \textbf{EM} & \textbf{F1} & \textbf{EM} & \textbf{F1} & \textbf{EM (\%)} & \textbf{F1 (\%)} & $\boldsymbol{\Delta}$\textbf{F1} & \textbf{词元数} \\
+\midrule
+\textbf{完整 QACF-RAG（Full Model）} & \textbf{50.50} & 61.94 & 44.00 & 51.71 & 69.50 & 75.57 & \textbf{54.67} & \textbf{63.07} & --- & 489.7 \\
+去除词汇显著度（$\alpha = 1.0$） & 50.00 & 61.84 & \textbf{45.50} & \textbf{53.02} & 66.50 & 71.75$^{*}$ & 54.00 & 62.20 & $-$0.87 & 477.4 \\
+去除交叉编码器语义（$\alpha = 0.0$） & 48.50 & 58.72 & 38.50 & 44.04$^{*}$ & 66.50 & 72.05 & 51.17 & 58.27 & $-$4.80 & 606.3 \\
+去除文档标题共指锚定 & 49.50 & 59.24 & 38.00 & 43.60$^{*}$ & 64.50 & 70.68$^{*}$ & 50.67 & 57.84 & $-$5.23 & 444.0 \\
+去除跨文档实体桥接传播 & \textbf{50.50} & \textbf{62.03} & 35.00 & 41.92$^{**}$ & \textbf{70.50} & \textbf{75.99} & 52.00 & 59.98 & $-$3.09 & 464.6 \\
+去除实体一致性门控（实体盲铰链） & \textbf{50.50} & 61.91 & 40.50 & 48.56$^{*}$ & 69.50 & 75.57 & 53.50 & 62.01 & $-$1.06 & 487.7 \\
+去除 EC-Hinge 冗余惩罚（$\beta = 0$） & 48.50 & 60.03 & 42.50 & 50.92 & 68.50 & 75.44 & 53.17 & 62.13 & $-$0.94 & 498.1 \\
+去除动态预算（固定保留 5 句） & 48.50 & 60.26 & 40.50 & 47.43 & 63.50 & 70.18$^{**}$ & 50.83 & 59.29 & $-$3.78 & 294.4 \\
+去除 U 型重排（纯单调降序） & 48.00 & 60.16 & 41.00 & 49.20 & 68.50 & 74.65 & 52.50 & 61.34 & $-$1.73 & 489.7 \\
+去除 U 型重排（不归组随机打乱） & 49.50 & 60.59 & 43.00 & 49.74 & 65.00 & 71.92$^{*}$ & 52.50 & 60.75 & $-$2.32 & 534.6 \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig5_ablation_and_reasoning_cn.pdf}
+\end{adjustwidth}
+\caption{（\textbf{a}）三大基准数据集上的逐模块 F1 消融实验结果；（\textbf{b}）全量测试集六种细粒度推理子类型上 QACF-RAG 与朴素 Top-10 RAG 的分层 F1 对比及自适应提示词元保留率（\%）变化趋势。}
+\label{fig:ablation}
+\end{figure}
+
+表~\ref{tab:ablation} 揭示了清晰且具有高度领域可解释性的因果机理：
+\begin{itemize}
+    \item \textbf{文档标题共指锚定（$-5.23$ 宏平均 F1）：}剥离句首方括号标题锚点 \texttt{[Title]} 引发了最剧烈的宏平均精度退化（$57.84\%$ 对比 $63.07\%$），其中在 2WikiMultiHopQA 上显著下降 $-8.11$~F1（$p = 0.0205$），在 TriviaQA 上显著下降 $-4.89$~F1（$p = 0.0351$），证明脱离母块后的代词（如 \emph{“He”}、\emph{“The film”}）必须依靠标题锚点恢复实体指向。
+    \item \textbf{跨文档实体桥接传播（在 2WikiMultiHopQA 上贡献 $+9.79$~F1，$p = 0.0015$）：}关闭跨文档实体桥接增益导致结构化多跳数据集 2WikiMultiHopQA 出现 $-9.79$~F1 / $-9.00$~EM 的断崖式下跌（$51.71\% \to 41.92\%$），而在单跳事实数据集 TriviaQA 上几乎不受影响（$+0.42$~F1，$p = 0.6069$）。这一正交对比从因果层面证实式~\eqref{eq:bridge_prop} 能够精准召回标题未出现在原始问句中的隐式第二跳桥接段落。
+    \item \textbf{实体一致性感知铰链冗余抑制（去除实体门控在 2Wiki 上损失 $-3.15$~F1，$p = 0.0116$）：}将式~\eqref{eq:entity_congruence} 的实体一致性门控 $\chi(\tilde{s}_{i}, \tilde{s}_{j})$ 退化为实体盲目的单阈值铰链（统一取 $\theta_{\mathrm{dup}} = 0.76$），在 2WikiMultiHopQA 上触发了具有统计显著性的 \textbf{$-3.15$~F1 / $-3.50$~EM 精度下跌（$51.71\% \to 48.56\%$，$p = 0.0116$）}，直接证实实体盲余弦惩罚会误伤跨实体平行传记谓词句。与此同时，彻底关闭冗余抑制（$\beta = 0$）使三库宏平均准确率下降 $-1.50$~EM / $-0.94$~F1（HotpotQA 下降 $-1.91$~F1），并使提示长度膨胀（$489.7 \to 498.1$ 词元）。
+    \item \textbf{双信号融合的互补协同作用：}移除交叉编码器语义分支（$\alpha = 0.0$）导致宏平均 F1 暴跌 $-4.80$ 个百分点（2Wiki 显著下跌 $-7.67$~F1，$p = 0.0305$），且平均提示长度暴增 $+116.6$ 词元。反之，彻底移除词汇显著度分支（$\alpha = 1.0$）虽在存在同姓氏干扰的 2Wiki 上微增 $+1.31$~F1，却在依赖生僻年份与专有名词精确匹配的 TriviaQA 上引发了显著的 \textbf{$-3.82$~F1 滑坡（$75.57\% \to 71.75\%$，$p = 0.0322$）}，宏平均下降 $-0.87$~F1。
+    \item \textbf{动态复杂度预算与段落归组 U 型双边界重排：}将动态早停退化为固定保留 5 句使宏平均 F1 下降 $-3.78$ 分（TriviaQA 显著下降 $-5.39$~F1，$p = 0.0085$）。将按段落归组的 U 型排列退化为单调降序排列使宏平均 F1 下降 $-1.73$ 分（2Wiki 跌 $-2.51$~F1；HotpotQA 跌 $-1.78$~F1）；而取消母段落归组并随机打乱顺序不仅使宏平均 F1 下降 $-2.32$ 分（TriviaQA 显著下降 $-3.65$~F1，$p = 0.0475$），还因重复打印相同文档标题额外浪费 $+44.9$ 词元。
+\end{itemize}
+
+图~\ref{fig:ablation}b 进一步在全量 $1{,}500$ 条测试样本的六种细粒度推理类型上验证了查询复杂度自适应能力：QACF-RAG 在单跳 TriviaQA 上自动施加最激进的压缩（仅保留 $28.7\%$ 词元，削减率 $71.3\%$），而在双跳 HotpotQA（保留率 $29.9\%\text{--}30.6\%$）、2Wiki 组合/隐式/比较推理（保留率 $34.9\%\text{--}37.6\%$）以及最复杂的四跳桥接比较问题（自动放宽至 $44.5\%$ 保留率、平均选取 $10.7$ 句）上阶梯式扩展上下文预算，并在全部六类子任务上全线超越朴素 Top-10 RAG——包括在 \textbf{2Wiki 多跳比较上大幅提升 $+16.12$~F1（$68.97\%$ 对比 $52.85\%$）、组合推理上提升 $+15.89$~F1（$47.58\%$ 对比 $31.69\%$）、隐式推理上提升 $+14.21$~F1（$36.34\%$ 对比 $22.13\%$）以及四跳桥接比较上提升 $+7.62$~F1（$56.29\%$ 对比 $48.67\%$）}。
+
+\subsection{四款量化边缘小语言模型上的即插即用跨架构泛化}\label{sec:res_cross_slm}
+
+为验证 QACF-RAG 作为纯文本黑盒上下文精炼器在不重调任何超参数条件下的跨模型架构与跨参数规模普适性，表~\ref{tab:cross_slm} 与图~\ref{fig:cross_slm} 汇报了涵盖两大模型家族、参数规模从 1.5B 横跨至 7B 的四款 4-bit 量化 SLM 评测结果（每个数据集 $N = 150$ 条测试查询，每款模型合计 $450$ 条查询）。令人瞩目的是：\textbf{QACF-RAG 在全部四款量化边缘 SLM 上均包揽了三数据集宏平均 F1 第一名}。
+
+\begin{table}[H]
+\caption{在 Apple M6 统一内存平台上四款 4-bit 量化边缘 SLM 的零调参即插即用跨模型泛化结果（每数据集 $N = 150$ 条保留测试查询）。\textbf{粗体}表示最优，\underline{下划线}表示次优。}
+\label{tab:cross_slm}
+\begin{adjustwidth}{-\extralength}{0cm}
+\tablesize{\scriptsize}
+\setlength{\tabcolsep}{3.9pt}
+\begin{tabularx}{\fulllength}{l>{\raggedright\arraybackslash}Xccccccc}
+\toprule
+\textbf{量化边缘端 SLM 骨干} & \textbf{对比方法} & \textbf{HotpotQA F1} & \textbf{2Wiki F1} & \textbf{TriviaQA F1} & \textbf{宏平均 EM} & \textbf{宏平均 F1} & \textbf{宏平均} $\boldsymbol{T_{\mathrm{total}}}$\textbf{(ms)} & \textbf{峰值内存(GB)} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{\textbf{Qwen2.5-1.5B-Instruct}\\（4-bit MLX）}}
+ & B1：闭卷 No-RAG & 14.27 & 16.21 & 25.55 & 14.00 & 18.68 & 62.7 & 1.01 \\
+ & B2：朴素 Top-10 RAG & 53.77 & 38.06 & 65.65 & 44.00 & 52.49 & 332.4 & 1.57 \\
+ & B4：BGE 段落 Top-4 & \textbf{61.32} & \underline{44.97} & \underline{68.32} & \underline{49.11} & \underline{58.20} & \textbf{256.6} & 1.57 \\
+ & B7：LLMLingua-2 (33\%) & 34.56 & 32.46 & 57.16 & 34.00 & 41.39 & 334.8 & 1.50 \\
+ & \textbf{QACF-RAG（本文）} & \underline{61.01} & \textbf{47.05} & \textbf{70.49} & \textbf{49.33} & \textbf{59.52} & \underline{265.8} & \textbf{1.44} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{\textbf{Qwen2.5-3B-Instruct}\\（4-bit MLX）}}
+ & B1：闭卷 No-RAG & 22.52 & 21.31 & 31.77 & 20.00 & 25.20 & 123.4 & 2.00 \\
+ & B2：朴素 Top-10 RAG & 57.43 & 36.07 & 72.10 & 47.11 & 55.20 & 747.4 & 2.40 \\
+ & B4：BGE 段落 Top-4 & \underline{61.78} & \underline{45.99} & \underline{72.26} & \underline{51.55} & \underline{60.01} & \underline{424.4} & 2.32 \\
+ & B7：LLMLingua-2 (33\%) & 36.86 & 27.33 & 58.86 & 34.44 & 41.02 & 476.3 & 2.32 \\
+ & \textbf{QACF-RAG（本文）} & \textbf{62.59} & \textbf{52.41} & \textbf{73.15} & \textbf{54.45} & \textbf{62.72} & \textbf{388.1} & \textbf{2.32} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{\textbf{Qwen2.5-7B-Instruct}\\（4-bit MLX）}}
+ & B1：闭卷 No-RAG & 26.80 & 24.24 & 50.07 & 28.44 & 33.70 & 257.0 & 4.22 \\
+ & B2：朴素 Top-10 RAG & 66.62 & \underline{47.22} & \textbf{83.19} & \textbf{58.22} & \underline{65.68} & 1803.2 & 4.76 \\
+ & B4：BGE 段落 Top-4 & \underline{66.63} & 42.68 & \underline{79.17} & 54.00 & 62.83 & 936.6 & 4.75 \\
+ & B7：LLMLingua-2 (33\%) & 42.94 & 30.62 & 75.84 & 43.55 & 49.80 & \underline{896.4} & 4.59 \\
+ & \textbf{QACF-RAG（本文）} & \textbf{68.68} & \textbf{50.47} & 78.03 & \underline{57.56} & \textbf{65.73} & \textbf{736.8} & \textbf{4.58} \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{\textbf{Llama-3.2-3B-Instruct}\\（4-bit MLX）}}
+ & B1：闭卷 No-RAG & 23.64 & 17.50 & 58.00 & 26.89 & 33.05 & 167.5 & 2.00 \\
+ & B2：朴素 Top-10 RAG & 62.60 & 36.02 & \textbf{77.15} & 50.89 & 58.59 & 706.6 & 2.50 \\
+ & B4：BGE 段落 Top-4 & \underline{67.74} & \underline{38.62} & \underline{74.12} & \underline{51.33} & \underline{60.16} & \underline{432.0} & 2.46 \\
+ & B7：LLMLingua-2 (33\%) & 44.28 & 28.33 & 71.77 & 40.44 & 48.13 & 489.3 & 2.33 \\
+ & \textbf{QACF-RAG（本文）} & \textbf{67.75} & \textbf{53.11} & 73.26 & \textbf{56.44} & \textbf{64.71} & \textbf{403.4} & \textbf{2.33} \\
+\bottomrule
+\end{tabularx}
+\end{adjustwidth}
+\end{table}
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig6_cross_slm_and_latency_cn.pdf}
+\end{adjustwidth}
+\caption{（\textbf{a}）四款 4-bit 量化边缘 SLM 上的三数据集宏平均 F1 泛化对比；（\textbf{b}）Apple M6 统一内存上的端到端查询延迟堆叠分解（$T_{\mathrm{comp}} + T_{\mathrm{gen}}$）。}
+\label{fig:cross_slm}
+\end{figure}
+
+表~\ref{tab:cross_slm} 与图~\ref{fig:cross_slm} 充分展现了 QACF-RAG 卓越的跨架构迁移能力：
+\begin{enumerate}
+    \item \textbf{在异构架构 Meta Llama-3.2-3B 上的零调参大幅领先：}在完全切换底层模型架构与 BPE 分词词表且不改动任何超参数的条件下，QACF-RAG 在 \texttt{Llama-3.2-3B-Instruct} 上以 \textbf{宏平均 EM $56.44\%$、宏平均 F1 $64.71\%$} 高居榜首——不仅超越朴素 Top-10 RAG 达 $+6.12$~F1（\textbf{其中在 2WikiMultiHopQA 上暴涨 $+17.09$~F1，$53.11\%$ 对比 $36.02\%$}），而且超越 BGE 段落 Top-4 达 $+4.55$~F1（2Wiki 上领先 $+14.49$~F1）、超越 LLMLingua-2 达 $+16.58$~F1，同时实现所有 RAG 方法中最快的推理延迟（$403.4$~ms，加速比 $1.75\times$）。
+    \item \textbf{从低于 1.5~GB 的超轻量 1.5B 到 7B 模型的全尺度夺冠：}在超轻量 \texttt{Qwen2.5-\allowbreak 1.5B-\allowbreak Instruct} 上，阅读器仅需 \textbf{$1.44$~GB 峰值统一内存}与 $265.8$~ms/query 延迟（$1.25\times$ 加速），即双双包揽 \textbf{宏平均 EM（$49.33\%$）与宏平均 F1（$59.52\%$）第一名}，超越朴素 RAG 达 $+7.03$~F1、超越 BGE 段落 Top-4 达 $+1.32$~F1。在 \texttt{Qwen2.5-3B-Instruct} 上，QACF-RAG 在全部三个数据集上均位列第一（宏平均 F1 $62.72\%$，较朴素 RAG 提升 $+7.52$~F1，延迟 $388.1$~ms，实现 $1.93\times$ 加速）。在参数量更大的 \texttt{Qwen2.5-7B-Instruct} 上，未压缩预填充耗时高达 $1{,}803.2$~ms；QACF-RAG 将其\textbf{端到端延迟大幅削减 $2.45\times$ 至 $736.8$~ms}（在 TriviaQA 上更是实现 $2.94\times$ 加速：$2{,}497.2 \to 848.6$~ms），宏平均 F1 超越 BGE 段落 Top-4 达 $+2.90$ 分（$65.73\%$ 对比 $62.83\%$），并以 $65.73\%$ 对比 $65.68\%$ 超越未压缩朴素 Top-10 RAG，同时在两大核心多跳基准上全部夺冠（HotpotQA $68.68\%$；2WikiMultiHopQA $50.47\%$）。仅在单跳 TriviaQA 上，7B 模型凭借更强的参数化容量使未压缩 Top-10 略高（$83.19\%$ 对比 $78.03\%$~F1），但付出了慢 $2.94\times$ 的高昂延迟代价。
+\end{enumerate}
+
+\subsection{定性案例追踪与残余误差模式剖析}\label{sec:res_casestudy}
+
+图~\ref{fig:casestudy} 可视化追踪了 QACF-RAG 在一条代表性 HotpotQA 双跳桥接盲测样本（查询：\emph{“What German state was Karl Julius Perleb born in?”}，标准答案：\emph{“Baden-W\"{u}rttemberg”}）上的逐句打分、EC-Hinge 冗余克隆过滤、动态早停与段落归组 U 型重组全过程。
+
+\begin{figure}[H]
+\begin{adjustwidth}{-\extralength}{0cm}
+\centering
+\includegraphics[width=\fulllength]{figures/fig7_case_study_visualization_cn.pdf}
+\end{adjustwidth}
+\caption{\textit{HotpotQA} 双跳桥接测试查询（样本编号：\texttt{5a7db62d5542997cc2c4747c}）上的定性推理追踪：（\textbf{a}）候选话语句相关性得分曲线 $\mathrm{Rel}(q, \tilde{s}_{i})$ 与动态早停阈值 $\tau_{\mathrm{dyn}}(q) = 0.07$；（\textbf{b}）朴素 Top-10 RAG、LLMLingua-2 与本文 QACF-RAG 的提示词元长度、推理延迟及生成答案对比。}
+\label{fig:casestudy}
+\end{figure}
+
+如图~\ref{fig:casestudy} 所示，Top-10 检索段落共展开为跨越 10 篇人物传记与德国地理条目的 $28$ 个候选句（共 $1{,}222$ 词元）。在朴素 Top-10 RAG（耗时 $716$~ms）下，\texttt{Qwen2.5-3B} 被传记中反复出现的任教及逝世城市干扰，错误输出城市名 \emph{“Freiburg im Breisgau”}（$\mathrm{EM} = 0\%$）。在 LLMLingua-2（$473$ 词元，$365$~ms）下，查询无关的子词剪枝将带连字符的复合联邦州名截断残缺为 \emph{“Baden”}（$\mathrm{EM} = 0\%$）。相比之下，QACF-RAG 精准锁定传记条目 \texttt{[Karl Julius Perleb]} 中的第一跳出生句，并通过跨文档实体桥接传播激活了地理条目 \texttt{[Freiburg im Breisgau]} 中指明所属联邦州为 \emph{Baden-W\"{u}rttemberg} 的第二跳地理句；同时通过 EC-Hinge 精准剔除了原始得分虽高于 $\tau_{\mathrm{dyn}}(q) = 0.07$ 但内容重复的段内克隆句（如候选索引~9），在 $7/28$ 句处干净早停（仅 $424$ 词元，总耗时 $301$~ms）。最终通过将主传记块锚定于首因端、将桥接地理块紧邻问题置于近因边界，一字不差地恢复出精确答案 \emph{“Baden-W\"{u}rttemberg”}（$\mathrm{EM} = 100\%$）。
+
+进一步人工检视测试集上 QACF-RAG 的残余错误样本，可归纳出两类主要误差来源：（1）\emph{上游初始检索召回缺失}（约占总错误的 $48\%$），即第二跳黄金段落本身未进入初始 Top-10 检索块（在四跳 2WikiMultiHopQA 上尤为常见）；以及（2）\emph{跨多句隐式时间算术推理}（约占总错误的 $27\%$），即回答问题需要对比分散在同一长篇传记中三个及以上背景句里的具体年份，而中间过渡句与查询 $q$ 缺乏直接词汇或语义交集。

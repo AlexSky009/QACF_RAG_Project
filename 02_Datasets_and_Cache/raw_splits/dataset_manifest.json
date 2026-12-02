@@ -1,0 +1,34 @@
+{
+  "seed": 2026,
+  "n_dev_per_dataset": 100,
+  "n_test_per_dataset": 500,
+  "files": {
+    "hotpotqa": {
+      "dev_file": "hotpotqa_dev_100.jsonl",
+      "dev_count": 100,
+      "dev_sha256": "f8040d3c204fab7c3eae9e4fd949c882b5e17594fb18997fe8b11df53f2917a3",
+      "test_file": "hotpotqa_test_500.jsonl",
+      "test_count": 500,
+      "test_sha256": "77d4069fe417dbd1a3c7c0790d560003b34b23a67ea1de40b92c3ffaa7b131ce",
+      "avg_context_words_test": 909.0
+    },
+    "2wikimultihopqa": {
+      "dev_file": "2wikimultihopqa_dev_100.jsonl",
+      "dev_count": 100,
+      "dev_sha256": "dd54207adb35e54ed0e2447ce1d8cfaa3bfecb9d2b905e2d2003b463ea606cfd",
+      "test_file": "2wikimultihopqa_test_500.jsonl",
+      "test_count": 500,
+      "test_sha256": "3c62f1ec6d698d5cfaf53871be3dabf97702392cb65876f2d5cb23f615d0db53",
+      "avg_context_words_test": 609.2
+    },
+    "triviaqa": {
+      "dev_file": "triviaqa_dev_100.jsonl",
+      "dev_count": 100,
+      "dev_sha256": "a65b5f544fb8c9721936b71458fff6b942dd817f71fcf01566089531400a34fd",
+      "test_file": "triviaqa_test_500.jsonl",
+      "test_count": 500,
+      "test_sha256": "dc35cc4a8dc76d5854b99e63dc69a6830c9be13be467a04a667388bbf257ea93",
+      "avg_context_words_test": 1437.9
+    }
+  }
+}
