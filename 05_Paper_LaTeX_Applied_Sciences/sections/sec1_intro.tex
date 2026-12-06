@@ -55,7 +55,7 @@ As illustrated in Figure~\ref{fig:problem_overview}, existing post-retrieval con
 % Row 3: Proposed QACF-RAG
 \node[box, fill=blue!11, draw=blue!70!black, text width=2.9cm, font=\sffamily\scriptsize\bfseries] (r3_tag) at (0, -0.25) {(c) Proposed QACF-RAG\\(Training-Free Refinement)};
 \node[chunkgood, text width=7.6cm] (r3_ctx) at (6.05, -0.25) {
-    \textbf{Refined Discourse Blocks ($\sim$380--660 Tokens):}\\
+    \textbf{Refined Discourse Blocks ($\sim$410--595 Tokens):}\\
     $\bullet$ \textbf{Module 1:} Title-anchored split + Dual-Signal \& Entity-Bridge $\mathrm{Rel}(q,\tilde{s}_i)$\\
     $\bullet$ \textbf{Module 2:} Entity-congruent hinge deduplication $\mathrm{Gain}(\tilde{s}_i|q,\mathcal{C})$\\
     $\bullet$ \textbf{Module 3:} Complexity budget $\tau_{\mathrm{dyn}}(q)$ + Passage-grouped U-anchoring
@@ -63,8 +63,8 @@ As illustrated in Figure~\ref{fig:problem_overview}, existing post-retrieval con
 \node[box, fill=teal!14, draw=teal!75!black, text width=3.6cm] (r3_out) at (12.55, -0.25) {
     \textbf{Edge SLM Co-Win:}\\
     \textbf{Higher QA EM \& F1 $\uparrow$}\\
-    \textbf{65\%--72\% fewer tokens $\downarrow$}\\
-    \textbf{Faster end-to-end latency $\downarrow$}
+    \textbf{70.2\% total token cut $\downarrow$}\\
+    \textbf{1.83$\times$--2.48$\times$ speedup $\downarrow$}
 };
 \draw[arrow] (r3_tag) -- (r3_ctx);
 \draw[arrow] (r3_ctx) -- (r3_out);

@@ -55,7 +55,7 @@
 % Row 3: Proposed QACF-RAG
 \node[box, fill=blue!11, draw=blue!70!black, text width=3.0cm, font=\sffamily\scriptsize\bfseries] (r3_tag) at (0, -0.25) {(c) 本文 QACF-RAG\\（免训练话语级精炼）};
 \node[chunkgood, text width=7.5cm] (r3_ctx) at (6.05, -0.25) {
-    \textbf{精炼去重话语块（约 380--660 词元）：}\\
+    \textbf{精炼去重话语块（约 410--595 词元）：}\\
     $\bullet$ \textbf{模块 1：}标题共指锚定切分 + 双信号与实体桥接 $\mathrm{Rel}(q,\tilde{s}_i)$\\
     $\bullet$ \textbf{模块 2：}实体一致性感知铰链去重选择 $\mathrm{Gain}(\tilde{s}_i|q,\mathcal{C})$\\
     $\bullet$ \textbf{模块 3：}复杂度动态预算 $\tau_{\mathrm{dyn}}(q)$ + 段落归组 U 型双端锚定
@@ -63,8 +63,8 @@
 \node[box, fill=teal!14, draw=teal!75!black, text width=3.55cm] (r3_out) at (12.55, -0.25) {
     \textbf{边缘端 SLM 精度效率双赢：}\\
     \textbf{问答 EM 与 F1 显著提升 $\uparrow$}\\
-    \textbf{提示词元削减 65\%--72\% $\downarrow$}\\
-    \textbf{端到端推理延迟显著降低 $\downarrow$}
+    \textbf{总提示词元削减 70.2\% $\downarrow$}\\
+    \textbf{端到端推理提速 1.83$\times$--2.48$\times$ $\downarrow$}
 };
 \draw[arrow] (r3_tag) -- (r3_ctx);
 \draw[arrow] (r3_ctx) -- (r3_out);

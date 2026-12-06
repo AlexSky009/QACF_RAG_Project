@@ -96,7 +96,6 @@ def plot_fig3_pareto_frontier_cn() -> None:
     for ax, ds in zip(axes, ("hotpotqa", "2wikimultihopqa")):
         for series, style, marker in [
             ("QACF-RAG", "-", "o"),
-            ("CE-MMR Sent", ":", "v"),
             ("Fixed-Ratio Sent", "--", "s"),
             ("BGE Chunk Top-K", "-.", "^"),
         ]:
@@ -159,25 +158,61 @@ def plot_fig4_sensitivity_analysis_cn() -> None:
         ib = betas.index(r["beta"])
         grid_f1[ib, ia] = r["f1"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.2))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.25))
 
-    # Panel (a): 2D Heatmap over (alpha, beta)
-    im = ax1.imshow(grid_f1, cmap="YlOrRd", aspect="auto", origin="lower")
-    ax1.set_xticks(range(len(alphas)))
-    ax1.set_xticklabels([f"{a:.2f}" for a in alphas])
-    ax1.set_yticks(range(len(betas)))
-    ax1.set_yticklabels([f"{b:.2f}" for b in betas])
-    for ib in range(len(betas)):
-        for ia in range(len(alphas)):
-            val = grid_f1[ib, ia]
-            txt_col = "white" if val > (np.min(grid_f1) + 0.62 * (np.max(grid_f1) - np.min(grid_f1))) else "#1C2833"
+    # Panel (a): 100% Pure-Vector 2D Heatmap over (alpha, beta) (zero embedded raster /Image XObjects)
+    vmin, vmax = float(np.min(grid_f1)), float(np.max(grid_f1))
+    cmap = plt.get_cmap("YlOrRd")
+    norm = matplotlib.colors.Normalize(vmin=vmin, vmax=vmax)
+    n_b, n_a = grid_f1.shape
+    for ib in range(n_b):
+        for ia in range(n_a):
+            val = float(grid_f1[ib, ia])
+            face_col = cmap(norm(val))
+            ax1.add_patch(
+                mpatches.Rectangle(
+                    (ia - 0.5, ib - 0.5), 1.0, 1.0,
+                    facecolor=face_col, edgecolor="white", linewidth=0.8,
+                )
+            )
+            txt_col = "white" if val > (vmin + 0.62 * (vmax - vmin)) else "#1C2833"
             ax1.text(ia, ib, f"{val:.1f}", ha="center", va="center", color=txt_col, fontsize=8.3, fontweight="bold")
-    cbar = fig.colorbar(im, ax=ax1, fraction=0.046, pad=0.04)
-    cbar.set_label("HotpotQA F1 分数（%）")
+
+    ax1.set_xlim(-0.5, n_a - 0.5)
+    ax1.set_ylim(-0.5, n_b - 0.5)
+    ax1.set_xticks(range(n_a))
+    ax1.set_xticklabels([f"{a:.2f}" for a in alphas])
+    ax1.set_yticks(range(n_b))
+    ax1.set_yticklabels([f"{b:.2f}" for b in betas])
+    for sp in ("top", "right", "bottom", "left"):
+        ax1.spines[sp].set_visible(True)
+        ax1.spines[sp].set_linewidth(0.7)
     ax1.set_title(r"(a) 双信号融合权重 $\alpha$ 与冗余惩罚系数 $\beta$ 敏感性")
     ax1.set_xlabel(r"双信号融合权重 $\alpha$（深层语义 vs. 词汇实体显著度）")
     ax1.set_ylabel(r"铰链冗余惩罚系数 $\beta$")
     ax1.grid(False)
+
+    from mpl_toolkits.axes_grid1 import make_axes_locatable
+    divider = make_axes_locatable(ax1)
+    cax = divider.append_axes("right", size="4.6%", pad=0.14)
+    n_steps = 64
+    y_edges = np.linspace(vmin, vmax, n_steps + 1)
+    for k in range(n_steps):
+        y0, y1 = float(y_edges[k]), float(y_edges[k + 1])
+        col_k = cmap(norm(0.5 * (y0 + y1)))
+        cax.add_patch(
+            mpatches.Rectangle((0.0, y0), 1.0, y1 - y0, facecolor=col_k, edgecolor=col_k, linewidth=0.25)
+        )
+    cax.set_xlim(0.0, 1.0)
+    cax.set_ylim(vmin, vmax)
+    cax.set_xticks([])
+    cax.yaxis.tick_right()
+    cax.yaxis.set_label_position("right")
+    cax.set_ylabel("HotpotQA F1 分数（%）")
+    for sp in ("top", "right", "bottom", "left"):
+        cax.spines[sp].set_visible(True)
+        cax.spines[sp].set_linewidth(0.7)
+    cax.grid(False)
 
     # Panel (b): Stopping ratio gamma_0 sensitivity
     g_pts = sorted([r for r in pareto if r["dataset"] == "hotpotqa" and r["series"] == "QACF-RAG"], key=lambda x: x["param"])
@@ -185,21 +220,24 @@ def plot_fig4_sensitivity_analysis_cn() -> None:
     f1_vals = [r["f1"] for r in g_pts]
     tok_vals = [r["tokens"] for r in g_pts]
 
-    l1 = ax2.plot(gammas, f1_vals, "-o", color="#C0392B", linewidth=2.1, markersize=6, label="HotpotQA F1 分数（%）")
+    ax2.axvline(0.18, color="#7F8C8D", linestyle=":", linewidth=1.3, zorder=2, label=r"开发集标定值 $\gamma_0 = 0.18$")
+    l1 = ax2.plot(gammas, f1_vals, "-o", color="#C0392B", linewidth=2.1, markersize=6, zorder=4, label="HotpotQA F1 分数（%）")
     ax2.set_xlabel(r"基础动态早停阈值比例 $\gamma_0$")
     ax2.set_ylabel("答案词元级 F1 分数（%）", color="#C0392B")
+    ax2.set_ylim(60.20, 63.55)
     ax2.tick_params(axis="y", labelcolor="#C0392B")
 
     ax2_r = ax2.twinx()
     ax2_r.spines["top"].set_visible(False)
-    l2 = ax2_r.plot(gammas, tok_vals, "--s", color="#1F618D", linewidth=1.9, markersize=5.5, label="平均输入提示词元数")
+    l2 = ax2_r.plot(gammas, tok_vals, "--s", color="#1F618D", linewidth=1.9, markersize=5.5, zorder=3, label="平均输入提示词元数")
     ax2_r.set_ylabel("平均提示长度（词元数 / Tokens）", color="#1F618D")
+    ax2_r.set_ylim(210, 775)
     ax2_r.tick_params(axis="y", labelcolor="#1F618D")
     ax2_r.grid(False)
 
-    lines = l1 + l2
-    labels = [l.get_label() for l in lines]
-    ax2.legend(lines, labels, loc="upper right", frameon=True, facecolor="white", framealpha=0.94)
+    h1, lb1 = ax2.get_legend_handles_labels()
+    h2, lb2 = ax2_r.get_legend_handles_labels()
+    ax2.legend(h1 + h2, lb1 + lb2, loc="upper right", frameon=True, facecolor="white", framealpha=0.95, fontsize=7.5)
     ax2.set_title(r"(b) 动态早停比例 $\gamma_0$ 的精度-长度权衡")
 
     plt.tight_layout()
@@ -342,8 +380,8 @@ def plot_fig6_cross_slm_and_latency_cn() -> None:
         gen_bars.append(float(np.mean([r["avg_gen_ms"] for r in sub])))
 
     xl = np.arange(len(lat_methods))
-    ax2.bar(xl, comp_bars, width=0.56, color="#F39C12", label="上下文压缩/精炼开销 T_comp (ms)", edgecolor="black", linewidth=0.4)
-    ax2.bar(xl, gen_bars, bottom=comp_bars, width=0.56, color="#2E86C1", label="SLM 预填充+解码生成延迟 T_gen (ms)", edgecolor="black", linewidth=0.4)
+    ax2.bar(xl, comp_bars, width=0.56, color="#F39C12", label=r"上下文压缩/精炼开销 $T_{\mathrm{comp}}$ (ms)", edgecolor="black", linewidth=0.4)
+    ax2.bar(xl, gen_bars, bottom=comp_bars, width=0.56, color="#2E86C1", label=r"SLM 预填充+解码生成延迟 $T_{\mathrm{gen}}$ (ms)", edgecolor="black", linewidth=0.4)
     for i, (c_v, g_v) in enumerate(zip(comp_bars, gen_bars)):
         tot = c_v + g_v
         ax2.text(i, tot + 10, f"{tot:.0f}", ha="center", va="bottom", fontsize=7.3, fontweight="bold")
@@ -436,7 +474,8 @@ def plot_fig7_case_study_cn() -> None:
     ordered_blocks = [blk for blk in sel_ctx.split("\n") if blk.strip()]
     ordered_sents_preview = []
     for pos_i, blk in enumerate(ordered_blocks):
-        clean_blk = "".join(ch if ord(ch) < 592 else "" for ch in blk)
+        blk_norm = blk.replace("–", "-").replace("—", "-").replace("−", "-")
+        clean_blk = "".join(ch if ord(ch) < 592 else "" for ch in blk_norm)
         if len(clean_blk) > 96:
             clean_blk = clean_blk[:93] + "..."
         if pos_i == 0:

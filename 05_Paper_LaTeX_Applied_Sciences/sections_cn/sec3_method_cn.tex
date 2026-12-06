@@ -53,7 +53,7 @@
 };
 \draw[arr] (s1_short) -- (s1_ce);
 \draw[arr] (s1_ce) -- (s1_rel);
-\draw[arr] (decomp.east) -- ++(0.28,0) |- (s1_short.west);
+\draw[arr] (decomp.east) -- ++(0.32,0) |- (s1_short.west);
 
 % Stage 2
 \node[stagebox, minimum width=4.20cm, minimum height=4.50cm] (s2_bg) at (8.95, -1.55) {};
@@ -74,7 +74,7 @@
 };
 \draw[arr] (s2_sim) -- (s2_mmr);
 \draw[arr] (s2_mmr) -- (s2_gain);
-\draw[arr] (s1_rel.east) -- ++(0.24,0) |- (s2_sim.west);
+\draw[arr] (s1_rel.east) -- ++(0.41,0) |- (s2_sim.west);
 
 % Stage 3
 \node[stagebox, minimum width=4.20cm, minimum height=4.50cm] (s3_bg) at (13.75, -1.55) {};
@@ -92,11 +92,11 @@
 };
 \node[slmbox, text width=3.70cm] (slm) at (13.75, -2.98) {
     \textbf{边缘端量化小语言模型}\\
-    （4-bit MLX，约 380--660 词元）
+    （4-bit MLX，约 410--595 词元）
 };
 \draw[arr] (s3_stop) -- (s3_ureord);
 \draw[arr] (s3_ureord) -- (slm);
-\draw[arr] (s2_gain.east) -- ++(0.24,0) |- (s3_stop.west);
+\draw[arr] (s2_gain.east) -- ++(0.41,0) |- (s3_stop.west);
 
 \end{tikzpicture}
 \end{adjustwidth}
