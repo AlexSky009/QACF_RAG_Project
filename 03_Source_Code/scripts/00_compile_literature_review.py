@@ -83,7 +83,7 @@ def main() -> None:
 
 ## 一、 全局综述与 50 篇文献契合度总体结论
 
-通过对 `/Users/alexsky/Documents/面向小语言模型（SLM）检索增强生成（RAG）的查询感知自适应上下文压缩与冗余过滤方法/` 目录下全部 **50 篇 PDF 原文（`[01]`–`[50]`）** 的逐篇全文精读（涵盖精确题录元数据、研究痛点、核心架构、数学公式、实验数据集与量化结果、局限性及契合度判定），得出如下核心审阅结论：
+通过对 `01_Literature_Review_50_Papers/` 所整理的 **50 篇核心背景文献（`[01]`–`[50]`）** 的逐篇全文精读（涵盖精确题录元数据、研究痛点、核心架构、数学公式、实验数据集与量化结果、局限性及契合度判定），得出如下核心审阅结论：
 
 1. **整体契合度判定（100% 有效支撑、分层互补）**：全部 50 篇文献均围绕本课题的五大核心科学问题严密组织，无任何偏题或无效文献：
    - **第一梯队：核心直接契合与主实验基线/同赛道对标（29 篇，★★★★★）**：如 `[02] FIT-RAG`、`[06] LLMLingua-2`、`[07] LongLLMLingua`、`[09] RECOMP`、`[10] EXIT`、`[11] Provence`、`[13] AttnComp`、`[15] CPC`、`[16] TM2C2 Hybrid Fusion`、`[23] BGE`、`[24] BGE-M3`、`[25] RankRAG`、`[26] SETR`、`[27] Lost in the Middle`、`[28] Robust RALMs`、`[29] SC Falls Short`、`[30] U-NIAH`、`[32] GSM-IC`、`[33] GSM-DC`、`[34] Power of Noise`、`[35] RetRobust`、`[36] Chain-of-Note`、`[38] DRO`、`[39] MiniRAG`、`[40] DRAG`、`[41] Adaptive-RAG`、`[42] Self-RAG`、`[43] Speculative RAG`、`[46] Modular RAG`、`[49] LLM4IR`、`[50] In-Context RALM`。它们直接构成本文的对比基线、数学公理依据与核心创新靶点。

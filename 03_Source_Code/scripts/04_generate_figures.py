@@ -54,6 +54,8 @@ plt.rcParams.update({
 
 PALETTE = {
     "QACF-RAG": "#C0392B",          # Crimson Red (Proposed)
+    "CE-MMR Sent": "#117A65",       # Deep Sea Green (Strong Neural MMR)
+    "Hybrid RRF": "#7D6608",        # Olive Gold (Lexical-Semantic RRF)
     "Fixed-Ratio Sent": "#2980B9",  # Steel Blue
     "BGE Chunk Top-K": "#27AE60",   # Emerald Green
     "LLMLingua-2": "#8E44AD",       # Deep Purple
@@ -87,6 +89,7 @@ def plot_fig3_pareto_frontier() -> None:
     for ax, ds in zip(axes, ("hotpotqa", "2wikimultihopqa")):
         for series, style, marker in [
             ("QACF-RAG", "-", "o"),
+            ("CE-MMR Sent", ":", "v"),
             ("Fixed-Ratio Sent", "--", "s"),
             ("BGE Chunk Top-K", "-.", "^"),
         ]:
@@ -106,6 +109,8 @@ def plot_fig3_pareto_frontier() -> None:
         # Overlay discrete reference baselines from Main Table 1 (500-sample reference or matched split)
         ds_main = {r["method"]: r for r in main_res if r["dataset"] == ds}
         for m_key, lbl, col, mk in [
+            ("B8_CE_MMR_Sent", "CE-MMR (35%)", PALETTE["CE-MMR Sent"], "v"),
+            ("B9_Hybrid_RRF_Sent", "Hybrid RRF (35%)", PALETTE["Hybrid RRF"], "p"),
             ("B7_LLMLingua2", "LLMLingua-2 (33%)", PALETTE["LLMLingua-2"], "D"),
             ("B6_Dense_MMR_Sent", "Dense MMR (35%)", PALETTE["Dense MMR"], "P"),
             ("B2_Naive_Top10_RAG", "Naive Top-10 RAG (100%)", PALETTE["Naive RAG"], "X"),
@@ -298,33 +303,36 @@ def plot_fig6_cross_slm_and_latency() -> None:
         ("B2_Naive_Top10_RAG", "Naive Top-10 RAG", PALETTE["Naive RAG"]),
         ("B4_BGE_Chunk_Top4", "BGE Chunk Top-4", PALETTE["BGE Chunk Top-K"]),
         ("B7_LLMLingua2", "LLMLingua-2", PALETTE["LLMLingua-2"]),
+        ("B8_CE_MMR_Sent", "CE-MMR (35%)", PALETTE["CE-MMR Sent"]),
         ("Ours_QACF_RAG", "QACF-RAG (Ours)", PALETTE["QACF-RAG"]),
     ]
     xs = np.arange(len(slms))
-    bw = 0.16
+    bw = 0.135
     for idx_m, (mk, mlbl, mcol) in enumerate(methods_spec):
         macro_f1s = []
         for s_name in slms:
             sub = [r["f1"] for r in cross if r["slm"] == s_name and r["method"] == mk]
             macro_f1s.append(float(np.mean(sub)) if sub else 0.0)
-        ax1.bar(xs + (idx_m - 2) * bw, macro_f1s, width=bw, color=mcol, label=mlbl, edgecolor="black", linewidth=0.4)
+        ax1.bar(xs + (idx_m - 2.5) * bw, macro_f1s, width=bw, color=mcol, label=mlbl, edgecolor="black", linewidth=0.4)
 
     ax1.set_xticks(xs)
     ax1.set_xticklabels(slm_short)
-    ax1.set_ylim(0, 82)
+    ax1.set_ylim(0, 84)
     ax1.set_ylabel("Macro-Average F1 Across 3 Benchmarks (%)")
     ax1.set_title("(a) Plug-and-Play Generalization Across 4 Edge SLMs")
-    ax1.legend(loc="upper left", ncol=2, frameon=True, facecolor="white", fontsize=7.5)
+    ax1.legend(loc="upper left", ncol=2, frameon=True, facecolor="white", fontsize=7.1)
 
     # Panel (b): Stacked End-to-End Edge Latency Decomposition on Apple M6 (Macro-Average across 3 Datasets, Qwen2.5-3B)
     lat_methods = [
         ("B2_Naive_Top10_RAG", "Naive\nTop-10"),
         ("B3_BM25_Chunk_Top4", "BM25\nTop-4"),
-        ("B4_BGE_Chunk_Top4", "BGE Chunk\nTop-4"),
-        ("B5_Fixed_Sent_Top35", "Fixed Sent\n(35%)"),
+        ("B4_BGE_Chunk_Top4", "BGE\nTop-4"),
+        ("B5_Fixed_Sent_Top35", "Fixed\nSent"),
         ("B6_Dense_MMR_Sent", "Dense\nMMR"),
-        ("B7_LLMLingua2", "LLMLingua-2\n(33%)"),
-        ("Ours_QACF_RAG", "QACF-RAG\n(Ours)"),
+        ("B8_CE_MMR_Sent", "CE\nMMR"),
+        ("B9_Hybrid_RRF_Sent", "Hybrid\nRRF"),
+        ("B7_LLMLingua2", "LLM-\nLingua2"),
+        ("Ours_QACF_RAG", "QACF\n(Ours)"),
     ]
     comp_bars, gen_bars = [], []
     for mk, _ in lat_methods:
@@ -333,14 +341,14 @@ def plot_fig6_cross_slm_and_latency() -> None:
         gen_bars.append(float(np.mean([r["avg_gen_ms"] for r in sub])))
 
     xl = np.arange(len(lat_methods))
-    ax2.bar(xl, comp_bars, width=0.52, color="#F39C12", label="Refinement / Compression Overhead (ms)", edgecolor="black", linewidth=0.4)
-    ax2.bar(xl, gen_bars, bottom=comp_bars, width=0.52, color="#2E86C1", label="SLM Prefill + Decode Generation (ms)", edgecolor="black", linewidth=0.4)
+    ax2.bar(xl, comp_bars, width=0.56, color="#F39C12", label="Refinement / Compression Overhead (ms)", edgecolor="black", linewidth=0.4)
+    ax2.bar(xl, gen_bars, bottom=comp_bars, width=0.56, color="#2E86C1", label="SLM Prefill + Decode Generation (ms)", edgecolor="black", linewidth=0.4)
     for i, (c_v, g_v) in enumerate(zip(comp_bars, gen_bars)):
         tot = c_v + g_v
-        ax2.text(i, tot + 12, f"{tot:.0f}ms", ha="center", va="bottom", fontsize=8.0, fontweight="bold")
+        ax2.text(i, tot + 10, f"{tot:.0f}", ha="center", va="bottom", fontsize=7.4, fontweight="bold")
 
     ax2.set_xticks(xl)
-    ax2.set_xticklabels([lbl for _, lbl in lat_methods], fontsize=8.0)
+    ax2.set_xticklabels([lbl for _, lbl in lat_methods], fontsize=7.4)
     ax2.set_ylabel("End-to-End Query Latency on Apple M6 (ms)")
     ax2.set_ylim(0, max(c + g for c, g in zip(comp_bars, gen_bars)) * 1.18)
     ax2.set_title("(b) Edge Inference Latency Breakdown (Qwen2.5-3B-4bit)")
@@ -357,44 +365,82 @@ def plot_fig7_case_study() -> None:
     cal = load_json(LOG_DIR / "dev_hyperparameter_calibration.json")["selected_config"]
     cfg = QACFConfig(**cal)
 
-    with open(CACHE_DIR / "hotpotqa_test_500_features.pkl", "rb") as f:
-        hp_feats = {r["sample_id"]: r for r in pickle.load(f)}
-
     naive_preds = {r["sample_id"]: r for r in load_jsonl(PRED_DIR / "main_hotpotqa_B2_Naive_Top10_RAG_Qwen2.5-3B.jsonl")}
     llm2_preds = {r["sample_id"]: r for r in load_jsonl(PRED_DIR / "main_hotpotqa_B7_LLMLingua2_Qwen2.5-3B.jsonl")}
     ours_preds = {r["sample_id"]: r for r in load_jsonl(PRED_DIR / "main_hotpotqa_Ours_QACF_RAG_Qwen2.5-3B.jsonl")}
 
-    chosen_id = None
-    for sid, r_o in ours_preds.items():
-        if r_o["em"] == 100.0 and naive_preds[sid]["f1"] == 0.0 and llm2_preds[sid]["f1"] < 40.0:
-            rec = hp_feats[sid]
-            if rec["question_type"] == "bridge" and 28 <= len(rec["candidates"]) <= 52 and 4 <= r_o["n_selected_sents"] <= 8:
-                if rec["answers"][0].lower() in r_o["context_preview"].lower():
+    pkl_file = CACHE_DIR / "hotpotqa_test_500_features.pkl"
+    trace_file = TAB_DIR / "case_study_trace.json"
+
+    if pkl_file.exists():
+        with open(pkl_file, "rb") as f:
+            hp_feats = {r["sample_id"]: r for r in pickle.load(f)}
+
+        chosen_id = None
+        for sid, r_o in ours_preds.items():
+            if r_o["em"] == 100.0 and naive_preds[sid]["f1"] == 0.0 and llm2_preds[sid]["f1"] < 40.0:
+                rec = hp_feats[sid]
+                if rec["question_type"] == "bridge" and 28 <= len(rec["candidates"]) <= 52 and 4 <= r_o["n_selected_sents"] <= 8:
+                    if rec["answers"][0].lower() in r_o["context_preview"].lower():
+                        chosen_id = sid
+                        break
+        if chosen_id is None:
+            for sid, r_o in ours_preds.items():
+                if r_o["em"] == 100.0 and naive_preds[sid]["f1"] == 0.0 and llm2_preds[sid]["f1"] < 50.0:
                     chosen_id = sid
                     break
-    if chosen_id is None:
-        for sid, r_o in ours_preds.items():
-            if r_o["em"] == 100.0 and naive_preds[sid]["f1"] == 0.0 and llm2_preds[sid]["f1"] < 50.0:
-                chosen_id = sid
-                break
-    if chosen_id is None:
-        chosen_id = next(iter(ours_preds.keys()))
+        if chosen_id is None:
+            chosen_id = next(iter(ours_preds.keys()))
 
-    rec = hp_feats[chosen_id]
-    sel = run_qacf_selection(rec["candidates"], rec["sent_tok_counts"], rec["features"], cfg, question=rec["question"])
-
-    # Exact dual-signal relevance profile returned by QACF-RAG
-    rel_s = sel["rel_scores"]
-    selected_set = set(sel["selected_indices"])
+        rec = hp_feats[chosen_id]
+        sel = run_qacf_selection(rec["candidates"], rec["sent_tok_counts"], rec["features"], cfg, question=rec["question"])
+        rel_s = np.asarray(sel["rel_scores"], dtype=np.float32)
+        selected_set = set(sel["selected_indices"])
+        tau_dyn = float(sel["tau_dyn"])
+        m = len(rec["candidates"])
+        q_text = rec["question"]
+        q_type = rec["question_type"]
+        gt_ans = rec["answers"][0]
+        sel_ctx = sel["context"]
+        trace_file.write_text(
+            json.dumps(
+                {
+                    "sample_id": chosen_id,
+                    "question": q_text,
+                    "question_type": q_type,
+                    "answers": rec["answers"],
+                    "n_candidates": m,
+                    "rel_scores": [round(float(x), 6) for x in rel_s],
+                    "selected_indices": [int(x) for x in sel["selected_indices"]],
+                    "tau_dyn": round(tau_dyn, 6),
+                    "context": sel_ctx,
+                },
+                indent=2,
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+    elif trace_file.exists():
+        tr = load_json(trace_file)
+        chosen_id = tr["sample_id"]
+        rel_s = np.asarray(tr["rel_scores"], dtype=np.float32)
+        selected_set = set(tr["selected_indices"])
+        tau_dyn = float(tr["tau_dyn"])
+        m = int(tr["n_candidates"])
+        q_text = tr["question"]
+        q_type = tr.get("question_type", ours_preds[chosen_id].get("question_type", "bridge"))
+        gt_ans = tr["answers"][0]
+        sel_ctx = tr["context"]
+    else:
+        raise FileNotFoundError(f"Neither {pkl_file} nor {trace_file} exists.")
 
     fig, (ax_top, ax_bot) = plt.subplots(2, 1, figsize=(11.0, 5.4), gridspec_kw={"height_ratios": [1.15, 1.0]})
 
     # Top panel: Sentence-by-sentence Dual-Signal Relevance & Selected Evidence Highlights
-    m = len(rec["candidates"])
     xs = np.arange(m)
     colors = ["#C0392B" if i in selected_set else "#BDC3C7" for i in range(m)]
     ax_top.bar(xs, rel_s, color=colors, edgecolor="black", linewidth=0.35, width=0.78)
-    ax_top.axhline(sel["tau_dyn"], color="#1F618D", linestyle="--", linewidth=1.7, label=rf"Dynamic Stopping Threshold $\tau_{{\mathrm{{dyn}}}}(q) = {sel['tau_dyn']:.2f}$")
+    ax_top.axhline(tau_dyn, color="#1F618D", linestyle="--", linewidth=1.7, label=rf"Dynamic Stopping Threshold $\tau_{{\mathrm{{dyn}}}}(q) = {tau_dyn:.2f}$")
 
     gold_patch = mpatches.Patch(color="#C0392B", label=f"Selected Complementary Sentences ({len(selected_set)}/{m})")
     drop_patch = mpatches.Patch(color="#BDC3C7", label="Pruned Distractor / Redundant Sentences")
@@ -403,7 +449,7 @@ def plot_fig7_case_study() -> None:
     ax_top.set_xlim(-0.8, m - 0.2)
     ax_top.set_ylim(0, max(1.05, float(np.max(rel_s)) * 1.32))
     ax_top.set_ylabel(r"Dual-Signal Score $\mathrm{Rel}(q, \tilde{s}_i)$")
-    q_disp = rec["question"] if len(rec["question"]) <= 95 else rec["question"][:92] + "..."
+    q_disp = q_text if len(q_text) <= 95 else q_text[:92] + "..."
     ax_top.set_title(f"(a) Candidate Sentence Scoring & Dynamic Selection Profile — Query: \"{q_disp}\"")
     ax_top.set_xlabel("Candidate Sentence Index Across Top-10 Retrieved Passages")
 
@@ -413,9 +459,8 @@ def plot_fig7_case_study() -> None:
     r_n = naive_preds[chosen_id]
     r_l = llm2_preds[chosen_id]
     r_o = ours_preds[chosen_id]
-    gt_ans = rec["answers"][0]
 
-    ordered_blocks = [blk for blk in sel["context"].split("\n") if blk.strip()]
+    ordered_blocks = [blk for blk in sel_ctx.split("\n") if blk.strip()]
     ordered_sents_preview = []
     for pos_i, blk in enumerate(ordered_blocks):
         clean_blk = "".join(ch if ord(ch) < 592 else "" for ch in blk)
@@ -425,7 +470,7 @@ def plot_fig7_case_study() -> None:
         ordered_sents_preview.append(f"  {tag:19s}: {clean_blk}")
 
     summary_text = (
-        f"Ground-Truth Answer: \"{gt_ans}\"   |   Sample ID: {chosen_id} (HotpotQA {rec['question_type'].capitalize()})\n"
+        f"Ground-Truth Answer: \"{gt_ans}\"   |   Sample ID: {chosen_id} (HotpotQA {q_type.capitalize()})\n"
         f"──────────────────────────────────────────────────────────────────────────────────────────────────────────────\n"
         f"• Naive Top-10 RAG : {r_n['prompt_tokens']} tokens | Latency: {r_n['total_ms']:.0f} ms | Prediction: \"{r_n['prediction']}\" (EM={r_n['em']:.0f}%, Distracted by noise)\n"
         f"• LLMLingua-2 (33%): {r_l['prompt_tokens']} tokens | Latency: {r_l['total_ms']:.0f} ms | Prediction: \"{r_l['prediction']}\" (EM={r_l['em']:.0f}%, Token fragmentation)\n"

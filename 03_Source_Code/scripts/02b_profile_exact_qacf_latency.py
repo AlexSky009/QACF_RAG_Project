@@ -12,17 +12,20 @@ from pathlib import Path
 import pickle
 import sys
 import time
-import numpy as np
-import torch
-from tqdm import tqdm
 
 _HF_CACHE = Path.home() / ".cache" / "huggingface" / "hub"
 if "HF_HUB_OFFLINE" not in os.environ:
     _has_cached = (_HF_CACHE / "models--BAAI--bge-reranker-base").exists() and (
         _HF_CACHE / "models--BAAI--bge-small-en-v1.5"
     ).exists()
-    os.environ["HF_HUB_OFFLINE"] = "1" if _has_cached else "0"
+    if _has_cached:
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
+
+import numpy as np
+import torch
+from tqdm import tqdm
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR / "03_Source_Code"))
@@ -41,10 +44,10 @@ def main() -> None:
 
     # Full Metal shader shape warmup across batch sizes 1..64
     dummy_q = "What is the birthplace of the director of Inception?"
-    for n in (8, 16, 24, 32, 48, 64):
+    for n in (8, 16, 20, 24, 32, 48, 64):
         sents = [f"[Doc {k}] Sample warmup sentence number {k} for MPS kernel compilation." for k in range(n)]
         _ = extractor.bi_encoder.encode([dummy_q] + sents, batch_size=64, normalize_embeddings=True, show_progress_bar=False)
-        _ = extractor.cross_encoder.predict([[dummy_q, s] for s in sents[:32]], batch_size=64, show_progress_bar=False)
+        _ = extractor.predict_ce_sorted(dummy_q, sents[: min(n, 32)], batch_size=32)
     if device == "mps":
         torch.mps.synchronize()
 
@@ -81,8 +84,8 @@ def main() -> None:
                         shortlist_kp=SHORTLIST_KP,
                         use_bridge_chaining=True,
                     )
-                    pairs = [[query, anchored[idx]] for idx in pool]
-                    _ = extractor.cross_encoder.predict(pairs, batch_size=64, show_progress_bar=False)
+                    shortlisted_texts = [anchored[idx] for idx in pool]
+                    _ = extractor.predict_ce_sorted(query, shortlisted_texts, batch_size=64)
                 if device == "mps":
                     torch.mps.synchronize()
                 elapsed_ms = (time.perf_counter() - t0) * 1000.0

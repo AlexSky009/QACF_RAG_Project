@@ -6,7 +6,8 @@
     "cross_dup_thresh": 0.9,
     "lex_congruence_tau": 0.5,
     "bridge_weight": 0.38,
-    "gamma_0": 0.1,
+    "discourse_eta": 0.22,
+    "gamma_0": 0.18,
     "lambda_c": 0.45,
     "shortlist_kp": 16,
     "min_sentences": 3,
@@ -27,64 +28,91 @@
       "alpha": 0.65,
       "beta": 0.35,
       "gamma_0": 0.1,
-      "dev_em": 51.0,
-      "dev_f1": 58.69,
-      "dev_tokens": 496.0,
-      "utility": 58.685
+      "dev_em": 50.33,
+      "dev_f1": 57.99,
+      "dev_tokens": 495.0,
+      "utility": 57.985
     },
     {
       "alpha": 0.65,
       "beta": 0.45,
+      "gamma_0": 0.14,
+      "dev_em": 51.0,
+      "dev_f1": 58.81,
+      "dev_tokens": 478.6,
+      "utility": 58.812
+    },
+    {
+      "alpha": 0.75,
+      "beta": 0.3,
       "gamma_0": 0.1,
-      "dev_em": 51.33,
-      "dev_f1": 59.22,
-      "dev_tokens": 494.6,
-      "utility": 59.219
+      "dev_em": 51.67,
+      "dev_f1": 59.1,
+      "dev_tokens": 491.3,
+      "utility": 59.1
     },
     {
       "alpha": 0.75,
       "beta": 0.35,
       "gamma_0": 0.1,
-      "dev_em": 52.0,
-      "dev_f1": 59.56,
-      "dev_tokens": 491.8,
-      "utility": 59.565
+      "dev_em": 51.67,
+      "dev_f1": 59.05,
+      "dev_tokens": 490.6,
+      "utility": 59.052
+    },
+    {
+      "alpha": 0.75,
+      "beta": 0.35,
+      "gamma_0": 0.14,
+      "dev_em": 52.33,
+      "dev_f1": 59.37,
+      "dev_tokens": 477.9,
+      "utility": 59.368
+    },
+    {
+      "alpha": 0.75,
+      "beta": 0.35,
+      "gamma_0": 0.18,
+      "dev_em": 52.67,
+      "dev_f1": 60.03,
+      "dev_tokens": 466.1,
+      "utility": 60.031
     },
     {
       "alpha": 0.82,
       "beta": 0.3,
       "gamma_0": 0.1,
-      "dev_em": 51.33,
-      "dev_f1": 59.12,
-      "dev_tokens": 491.1,
-      "utility": 59.121
+      "dev_em": 51.0,
+      "dev_f1": 58.68,
+      "dev_tokens": 488.8,
+      "utility": 58.683
     },
     {
       "alpha": 0.82,
-      "beta": 0.45,
-      "gamma_0": 0.1,
-      "dev_em": 51.0,
-      "dev_f1": 58.29,
-      "dev_tokens": 487.3,
-      "utility": 58.289
+      "beta": 0.35,
+      "gamma_0": 0.14,
+      "dev_em": 51.33,
+      "dev_f1": 58.78,
+      "dev_tokens": 474.6,
+      "utility": 58.777
     },
     {
       "alpha": 0.82,
       "beta": 0.45,
       "gamma_0": 0.16,
-      "dev_em": 51.33,
-      "dev_f1": 58.28,
-      "dev_tokens": 466.8,
-      "utility": 58.283
+      "dev_em": 50.67,
+      "dev_f1": 57.76,
+      "dev_tokens": 464.9,
+      "utility": 57.761
     },
     {
       "alpha": 0.9,
       "beta": 0.45,
       "gamma_0": 0.1,
-      "dev_em": 50.0,
-      "dev_f1": 57.61,
-      "dev_tokens": 483.7,
-      "utility": 57.606
+      "dev_em": 49.67,
+      "dev_f1": 57.17,
+      "dev_tokens": 481.6,
+      "utility": 57.167
     }
   ]
 }

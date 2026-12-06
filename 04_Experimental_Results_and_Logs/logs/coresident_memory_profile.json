@@ -1,0 +1,16 @@
+{
+  "mps_encoders_fp16_tensor_gb": 0.582,
+  "mps_encoders_driver_gb": 1.055,
+  "slm_reader_peak_metal_gb": {
+    "Qwen2.5-3B-Instruct": 2.32,
+    "Qwen2.5-1.5B-Instruct": 1.56,
+    "Qwen2.5-7B-Instruct": 4.74,
+    "Llama-3.2-3B-Instruct": 2.44
+  },
+  "coresident_total_tensor_gb": {
+    "Qwen2.5-3B-Instruct": 2.9,
+    "Qwen2.5-1.5B-Instruct": 2.14,
+    "Qwen2.5-7B-Instruct": 5.32,
+    "Llama-3.2-3B-Instruct": 3.02
+  }
+}

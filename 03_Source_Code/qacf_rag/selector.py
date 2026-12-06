@@ -19,6 +19,7 @@ class QACFConfig:
     cross_dup_thresh: float = 0.90     # Disjoint-entity parallel-template safeguard cosine threshold theta_cross
     lex_congruence_tau: float = 0.50   # Content-token Jaccard threshold for cross-passage fact congruence
     bridge_weight: float = 0.38        # Cross-document entity-bridge propagation weight
+    discourse_eta: float = 0.22        # Intra-passage local ±1 discourse neighbor smoothing weight
     gamma_0: float = 0.10              # Base relative dynamic stopping threshold ratio
     lambda_c: float = 0.45             # Query-complexity & dispersion relaxation coefficient
     shortlist_kp: int = 16             # Hybrid BM25 U Bi-Encoder pre-filter top-Kp per channel
@@ -52,6 +53,31 @@ def extract_content_tokens(text: str) -> set[str]:
     }
 
 
+COMMON_SHORT_TITLES = {
+    "the", "and", "for", "are", "but", "not", "you", "all", "any", "can", "had", "her", "was",
+    "one", "our", "out", "day", "get", "has", "him", "his", "how", "man", "new", "now", "old",
+    "see", "two", "way", "who", "boy", "did", "its", "let", "put", "say", "she", "too", "use",
+    "act", "age", "air", "art", "bad", "big", "car", "cut", "end", "era", "far", "few", "god",
+    "law", "low", "may", "men", "off", "own", "red", "run", "sea", "set", "six", "sun", "ten",
+    "top", "war", "win", "yes", "yet",
+}
+
+
+def _contains_whole_entity(haystack_low: str, entity_low: str) -> bool:
+    """Match an entity surface form strictly at alphanumeric word boundaries."""
+    if not entity_low or entity_low not in haystack_low:
+        return False
+    return re.search(rf"(?<![a-z0-9]){re.escape(entity_low)}(?![a-z0-9])", haystack_low) is not None
+
+
+def _is_valid_bridge_title(tc_low: str) -> bool:
+    if len(tc_low) < 3:
+        return False
+    if len(tc_low) == 3 and tc_low in COMMON_SHORT_TITLES:
+        return False
+    return True
+
+
 def build_candidate_shortlist(
     candidates: Sequence[CandidateSentence],
     question: str,
@@ -62,20 +88,21 @@ def build_candidate_shortlist(
 ) -> List[int]:
     """
     Stage 1a: Two-stage hybrid lexical-dense candidate shortlisting with local neighbor
-    and lightweight title-bridge expansion prior to Cross-Encoder inference.
+    and word-boundary title-bridge expansion prior to Cross-Encoder inference.
     """
     m = len(candidates)
-    if shortlist_kp <= 0 or m <= 2 * shortlist_kp:
+    if shortlist_kp <= 0 or m <= shortlist_kp:
         return list(range(m))
 
-    top_lex = set(np.argsort(bm25_scores)[::-1][:shortlist_kp].tolist())
-    top_den = set(np.argsort(dense_sims)[::-1][:shortlist_kp].tolist())
+    eff_kp = min(shortlist_kp, max(10, int(round(0.44 * m))))
+    top_lex = set(np.argsort(bm25_scores)[::-1][:eff_kp].tolist())
+    top_den = set(np.argsort(dense_sims)[::-1][:eff_kp].tolist())
     base_pool = top_lex.union(top_den)
 
     pre_score = 0.65 * np.clip(dense_sims, 0.0, 1.0) + 0.35 * bm25_scores
-    top_pre = np.argsort(pre_score)[::-1][:6]
+    top_pre = np.argsort(pre_score)[::-1][:5]
 
-    # Preserve local ±1 intra-passage discourse neighbors around top-6 pre-scored anchors
+    # Preserve local ±1 intra-passage discourse neighbors around top-5 pre-scored anchors
     for idx in top_pre:
         idx_i = int(idx)
         if idx_i > 0 and candidates[idx_i - 1].doc_idx == candidates[idx_i].doc_idx:
@@ -83,7 +110,7 @@ def build_candidate_shortlist(
         if idx_i + 1 < m and candidates[idx_i + 1].doc_idx == candidates[idx_i].doc_idx:
             base_pool.add(idx_i + 1)
 
-    # Pre-shortlist cross-document bridge entity candidates mentioned in top-4 anchor sentences
+    # Pre-shortlist cross-document bridge entity candidates mentioned at word boundaries in top-4 anchors
     if use_bridge_chaining:
         pre_titles = {candidates[int(i)].title.lower().strip() for i in top_pre[:2]}
         pre_txt = " ".join(candidates[int(i)].raw_text.lower() for i in top_pre[:4])
@@ -93,7 +120,7 @@ def build_candidate_shortlist(
             if tf in pre_titles:
                 continue
             tc = re.sub(r"\s*\([^)]*\)", "", tf).strip()
-            if len(tc) >= 3 and tc not in q_low and tc in pre_txt:
+            if _is_valid_bridge_title(tc) and not _contains_whole_entity(q_low, tc) and _contains_whole_entity(pre_txt, tc):
                 base_pool.add(i)
 
     return sorted(base_pool)
@@ -265,13 +292,14 @@ def run_qacf_selection(
         base_rel = bm25_scores.copy()
 
     # Local intra-passage discourse smoothing (±1 adjacent sentence inside the same document)
+    eta = float(np.clip(cfg.discourse_eta, 0.0, 0.50))
     rel_scores = np.zeros(m, dtype=np.float32)
     for i in active_pool:
         prev_v = float(base_rel[i - 1]) if (i > 0 and candidates[i - 1].doc_idx == candidates[i].doc_idx) else 0.0
         next_v = float(base_rel[i + 1]) if (i + 1 < m and candidates[i + 1].doc_idx == candidates[i].doc_idx) else 0.0
-        rel_scores[i] = 0.78 * base_rel[i] + 0.22 * max(prev_v, next_v)
+        rel_scores[i] = (1.0 - eta) * base_rel[i] + eta * max(prev_v, next_v)
 
-    # Cross-document entity-bridge propagation for multi-hop reasoning
+    # Cross-document entity-bridge propagation for multi-hop reasoning (word-boundary guarded)
     if cfg.use_bridge_chaining and cfg.use_title_anchor and cfg.bridge_weight > 0.0 and len(active_pool) >= 3:
         top3_local = np.argsort(rel_scores[active_pool])[::-1][:3]
         top3 = [active_pool[int(k)] for k in top3_local]
@@ -287,7 +315,7 @@ def run_qacf_selection(
             if tf in anc_titles:
                 continue
             tc = re.sub(r"\s*\([^)]*\)", "", tf).strip()
-            if len(tc) >= 3 and tc not in q_low and tc in anc_txt:
+            if _is_valid_bridge_title(tc) and not _contains_whole_entity(q_low, tc) and _contains_whole_entity(anc_txt, tc):
                 hop2_sim = max(0.0, float(sent_embs[i] @ bridge_query))
                 rel_scores[i] = min(1.0, float(rel_scores[i]) + cfg.bridge_weight * (0.45 + 0.55 * hop2_sim))
 
@@ -472,3 +500,76 @@ def build_dense_mmr_sentence_context(
         max_sim = np.maximum(max_sim, sim_mat[:, best_i])
 
     return format_sentences_as_context(candidates, selected, use_title_anchor=True)
+
+
+def build_ce_mmr_sentence_context(
+    candidates: Sequence[CandidateSentence],
+    ce_logits: Sequence[float],
+    sent_embs: np.ndarray,
+    ratio: float = 0.35,
+    mmr_lambda: float = 0.70,
+    min_sents: int = 2,
+) -> str:
+    """
+    Strong Cross-Encoder Maximal Marginal Relevance (CE-MMR) baseline:
+    Uses calibrated BAAI/bge-reranker-base sentence probabilities for query relevance and
+    BAAI/bge-small-en-v1.5 cosine similarity for unconditional linear diversity regularization
+    at matched 35% sentence retention ratio.
+    """
+    m = len(candidates)
+    if m == 0:
+        return ""
+    k = max(min_sents, int(round(m * ratio)))
+    ce_probs = np.clip(np.asarray(ce_logits, dtype=np.float32), 0.0, 1.0)
+    sim_mat = np.clip(sent_embs @ sent_embs.T, -1.0, 1.0)
+
+    selected: List[int] = []
+    remaining = set(range(m))
+    max_sim = np.zeros(m, dtype=np.float32)
+    while remaining and len(selected) < k:
+        best_i = -1
+        best_val = -1e9
+        for i in remaining:
+            val = float(mmr_lambda * ce_probs[i] - (1.0 - mmr_lambda) * (max_sim[i] if selected else 0.0))
+            if val > best_val:
+                best_val = val
+                best_i = i
+        selected.append(best_i)
+        remaining.remove(best_i)
+        max_sim = np.maximum(max_sim, sim_mat[:, best_i])
+
+    return format_sentences_as_context(candidates, selected, use_title_anchor=True)
+
+
+def build_hybrid_rrf_sentence_context(
+    candidates: Sequence[CandidateSentence],
+    ce_logits: Sequence[float],
+    bm25_scores: Sequence[float],
+    ratio: float = 0.35,
+    rrf_k: int = 60,
+    min_sents: int = 2,
+) -> str:
+    """
+    Standard Hybrid Lexical-Semantic Reciprocal Rank Fusion (RRF, k0=60) sentence baseline:
+    Fuses BAAI/bge-reranker-base ranks and BM25+overlap ranks without semantic gating,
+    EC-Hinge redundancy filtering, or complexity-aware dynamic budgeting.
+    """
+    m = len(candidates)
+    if m == 0:
+        return ""
+    k = max(min_sents, int(round(m * ratio)))
+    ce_arr = np.asarray(ce_logits, dtype=np.float32)
+    bm_arr = np.asarray(bm25_scores, dtype=np.float32)
+
+    ce_order = np.argsort(ce_arr)[::-1]
+    bm_order = np.argsort(bm_arr)[::-1]
+    ce_rank = np.empty(m, dtype=np.float32)
+    bm_rank = np.empty(m, dtype=np.float32)
+    for rk, idx in enumerate(ce_order):
+        ce_rank[int(idx)] = float(rk + 1)
+    for rk, idx in enumerate(bm_order):
+        bm_rank[int(idx)] = float(rk + 1)
+
+    rrf_scores = 1.0 / (rrf_k + ce_rank) + 1.0 / (rrf_k + bm_rank)
+    top_idx = np.argsort(rrf_scores)[::-1][: min(k, m)]
+    return format_sentences_as_context(candidates, [int(i) for i in top_idx], use_title_anchor=True)

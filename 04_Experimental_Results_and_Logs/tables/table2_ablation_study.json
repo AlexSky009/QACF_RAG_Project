@@ -2,232 +2,232 @@
   {
     "variant": "Full_QACF_RAG",
     "dataset": "hotpotqa",
-    "em": 50.5,
-    "f1": 61.94,
-    "sub_em": 52.0,
-    "avg_prompt_tokens": 437.8,
-    "avg_total_ms": 630.99,
+    "em": 51.5,
+    "f1": 63.55,
+    "sub_em": 54.0,
+    "avg_prompt_tokens": 409.7,
+    "avg_total_ms": 702.76,
     "p_value_f1_vs_full": 0.0
   },
   {
     "variant": "Full_QACF_RAG",
+    "dataset": "2wikimultihopqa",
+    "em": 42.0,
+    "f1": 49.53,
+    "sub_em": 46.5,
+    "avg_prompt_tokens": 406.6,
+    "avg_total_ms": 472.91,
+    "p_value_f1_vs_full": 0.0
+  },
+  {
+    "variant": "Full_QACF_RAG",
+    "dataset": "triviaqa",
+    "em": 69.0,
+    "f1": 74.95,
+    "sub_em": 75.0,
+    "avg_prompt_tokens": 585.7,
+    "avg_total_ms": 704.9,
+    "p_value_f1_vs_full": 0.0
+  },
+  {
+    "variant": "wo_Lexical_BM25_a1.0",
+    "dataset": "hotpotqa",
+    "em": 51.0,
+    "f1": 62.93,
+    "sub_em": 53.5,
+    "avg_prompt_tokens": 401.1,
+    "avg_total_ms": 687.99,
+    "p_value_f1_vs_full": 0.7156
+  },
+  {
+    "variant": "wo_Lexical_BM25_a1.0",
     "dataset": "2wikimultihopqa",
     "em": 44.0,
-    "f1": 51.71,
+    "f1": 52.04,
     "sub_em": 49.0,
-    "avg_prompt_tokens": 415.7,
-    "avg_total_ms": 400.86,
-    "p_value_f1_vs_full": 0.0
-  },
-  {
-    "variant": "Full_QACF_RAG",
-    "dataset": "triviaqa",
-    "em": 69.5,
-    "f1": 75.57,
-    "sub_em": 75.5,
-    "avg_prompt_tokens": 615.5,
-    "avg_total_ms": 530.52,
-    "p_value_f1_vs_full": 0.0
-  },
-  {
-    "variant": "wo_Lexical_BM25_a1.0",
-    "dataset": "hotpotqa",
-    "em": 50.0,
-    "f1": 61.84,
-    "sub_em": 51.5,
-    "avg_prompt_tokens": 430.1,
-    "avg_total_ms": 627.37,
-    "p_value_f1_vs_full": 0.9523
-  },
-  {
-    "variant": "wo_Lexical_BM25_a1.0",
-    "dataset": "2wikimultihopqa",
-    "em": 45.5,
-    "f1": 53.02,
-    "sub_em": 50.5,
-    "avg_prompt_tokens": 412.1,
-    "avg_total_ms": 588.26,
-    "p_value_f1_vs_full": 0.6229
+    "avg_prompt_tokens": 399.1,
+    "avg_total_ms": 607.12,
+    "p_value_f1_vs_full": 0.3443
   },
   {
     "variant": "wo_Lexical_BM25_a1.0",
     "dataset": "triviaqa",
-    "em": 66.5,
-    "f1": 71.75,
-    "sub_em": 71.5,
-    "avg_prompt_tokens": 589.9,
-    "avg_total_ms": 770.38,
-    "p_value_f1_vs_full": 0.0322
+    "em": 67.5,
+    "f1": 73.03,
+    "sub_em": 73.0,
+    "avg_prompt_tokens": 556.2,
+    "avg_total_ms": 830.56,
+    "p_value_f1_vs_full": 0.1816
   },
   {
     "variant": "wo_CrossEncoder_a0.0",
     "dataset": "hotpotqa",
-    "em": 48.5,
-    "f1": 58.72,
+    "em": 49.0,
+    "f1": 58.82,
     "sub_em": 51.5,
-    "avg_prompt_tokens": 620.2,
-    "avg_total_ms": 852.79,
-    "p_value_f1_vs_full": 0.221
+    "avg_prompt_tokens": 619.7,
+    "avg_total_ms": 803.31,
+    "p_value_f1_vs_full": 0.0739
   },
   {
     "variant": "wo_CrossEncoder_a0.0",
     "dataset": "2wikimultihopqa",
-    "em": 38.5,
-    "f1": 44.04,
-    "sub_em": 42.5,
-    "avg_prompt_tokens": 479.8,
-    "avg_total_ms": 586.1,
+    "em": 40.5,
+    "f1": 46.24,
+    "sub_em": 45.0,
+    "avg_prompt_tokens": 480.2,
+    "avg_total_ms": 577.47,
+    "p_value_f1_vs_full": 0.3424
+  },
+  {
+    "variant": "wo_CrossEncoder_a0.0",
+    "dataset": "triviaqa",
+    "em": 67.0,
+    "f1": 72.33,
+    "sub_em": 72.5,
+    "avg_prompt_tokens": 718.9,
+    "avg_total_ms": 715.57,
+    "p_value_f1_vs_full": 0.2459
+  },
+  {
+    "variant": "wo_Title_Anchoring",
+    "dataset": "hotpotqa",
+    "em": 51.0,
+    "f1": 60.93,
+    "sub_em": 54.5,
+    "avg_prompt_tokens": 390.6,
+    "avg_total_ms": 763.58,
+    "p_value_f1_vs_full": 0.3173
+  },
+  {
+    "variant": "wo_Title_Anchoring",
+    "dataset": "2wikimultihopqa",
+    "em": 36.5,
+    "f1": 42.46,
+    "sub_em": 40.0,
+    "avg_prompt_tokens": 328.1,
+    "avg_total_ms": 739.69,
     "p_value_f1_vs_full": 0.0305
   },
   {
-    "variant": "wo_CrossEncoder_a0.0",
-    "dataset": "triviaqa",
-    "em": 66.5,
-    "f1": 72.05,
-    "sub_em": 72.5,
-    "avg_prompt_tokens": 718.9,
-    "avg_total_ms": 738.79,
-    "p_value_f1_vs_full": 0.111
-  },
-  {
-    "variant": "wo_Title_Anchoring",
-    "dataset": "hotpotqa",
-    "em": 49.5,
-    "f1": 59.24,
-    "sub_em": 52.5,
-    "avg_prompt_tokens": 429.0,
-    "avg_total_ms": 857.43,
-    "p_value_f1_vs_full": 0.2975
-  },
-  {
-    "variant": "wo_Title_Anchoring",
-    "dataset": "2wikimultihopqa",
-    "em": 38.0,
-    "f1": 43.6,
-    "sub_em": 42.5,
-    "avg_prompt_tokens": 354.4,
-    "avg_total_ms": 817.66,
-    "p_value_f1_vs_full": 0.0205
-  },
-  {
     "variant": "wo_Title_Anchoring",
     "dataset": "triviaqa",
-    "em": 64.5,
-    "f1": 70.68,
-    "sub_em": 70.5,
-    "avg_prompt_tokens": 548.6,
-    "avg_total_ms": 973.16,
-    "p_value_f1_vs_full": 0.0351
+    "em": 63.0,
+    "f1": 70.6,
+    "sub_em": 70.0,
+    "avg_prompt_tokens": 507.8,
+    "avg_total_ms": 891.33,
+    "p_value_f1_vs_full": 0.0625
   },
   {
     "variant": "wo_Bridge_Propagation",
     "dataset": "hotpotqa",
-    "em": 50.5,
-    "f1": 62.03,
+    "em": 50.0,
+    "f1": 61.89,
     "sub_em": 52.5,
-    "avg_prompt_tokens": 416.5,
-    "avg_total_ms": 719.75,
-    "p_value_f1_vs_full": 0.9595
+    "avg_prompt_tokens": 386.6,
+    "avg_total_ms": 732.77,
+    "p_value_f1_vs_full": 0.3329
   },
   {
     "variant": "wo_Bridge_Propagation",
     "dataset": "2wikimultihopqa",
-    "em": 35.0,
-    "f1": 41.92,
-    "sub_em": 39.5,
-    "avg_prompt_tokens": 363.0,
-    "avg_total_ms": 637.71,
-    "p_value_f1_vs_full": 0.0015
+    "em": 32.0,
+    "f1": 38.75,
+    "sub_em": 35.5,
+    "avg_prompt_tokens": 343.6,
+    "avg_total_ms": 632.94,
+    "p_value_f1_vs_full": 0.0
   },
   {
     "variant": "wo_Bridge_Propagation",
-    "dataset": "triviaqa",
-    "em": 70.5,
-    "f1": 75.99,
-    "sub_em": 76.5,
-    "avg_prompt_tokens": 614.4,
-    "avg_total_ms": 568.57,
-    "p_value_f1_vs_full": 0.6069
-  },
-  {
-    "variant": "wo_Entity_Congruence_NaiveHinge",
-    "dataset": "hotpotqa",
-    "em": 50.5,
-    "f1": 61.91,
-    "sub_em": 52.5,
-    "avg_prompt_tokens": 434.7,
-    "avg_total_ms": 659.02,
-    "p_value_f1_vs_full": 0.8892
-  },
-  {
-    "variant": "wo_Entity_Congruence_NaiveHinge",
-    "dataset": "2wikimultihopqa",
-    "em": 40.5,
-    "f1": 48.56,
-    "sub_em": 45.5,
-    "avg_prompt_tokens": 414.2,
-    "avg_total_ms": 455.67,
-    "p_value_f1_vs_full": 0.0116
-  },
-  {
-    "variant": "wo_Entity_Congruence_NaiveHinge",
     "dataset": "triviaqa",
     "em": 69.5,
-    "f1": 75.57,
+    "f1": 75.12,
     "sub_em": 75.5,
-    "avg_prompt_tokens": 614.2,
-    "avg_total_ms": 584.8,
+    "avg_prompt_tokens": 582.9,
+    "avg_total_ms": 738.15,
+    "p_value_f1_vs_full": 0.8743
+  },
+  {
+    "variant": "wo_Entity_Congruence_NaiveHinge",
+    "dataset": "hotpotqa",
+    "em": 51.0,
+    "f1": 63.02,
+    "sub_em": 54.0,
+    "avg_prompt_tokens": 407.3,
+    "avg_total_ms": 714.34,
+    "p_value_f1_vs_full": 0.2706
+  },
+  {
+    "variant": "wo_Entity_Congruence_NaiveHinge",
+    "dataset": "2wikimultihopqa",
+    "em": 41.0,
+    "f1": 48.39,
+    "sub_em": 45.5,
+    "avg_prompt_tokens": 404.3,
+    "avg_total_ms": 507.39,
+    "p_value_f1_vs_full": 0.2281
+  },
+  {
+    "variant": "wo_Entity_Congruence_NaiveHinge",
+    "dataset": "triviaqa",
+    "em": 69.0,
+    "f1": 74.95,
+    "sub_em": 75.0,
+    "avg_prompt_tokens": 584.8,
+    "avg_total_ms": 740.22,
     "p_value_f1_vs_full": 1.0
   },
   {
     "variant": "wo_Redundancy_Penalty_b0.0",
     "dataset": "hotpotqa",
-    "em": 48.5,
-    "f1": 60.03,
-    "sub_em": 50.0,
-    "avg_prompt_tokens": 443.6,
-    "avg_total_ms": 697.09,
-    "p_value_f1_vs_full": 0.1399
+    "em": 51.5,
+    "f1": 63.64,
+    "sub_em": 54.0,
+    "avg_prompt_tokens": 416.6,
+    "avg_total_ms": 712.74,
+    "p_value_f1_vs_full": 0.9327
   },
   {
     "variant": "wo_Redundancy_Penalty_b0.0",
     "dataset": "2wikimultihopqa",
-    "em": 42.5,
-    "f1": 50.92,
-    "sub_em": 48.5,
-    "avg_prompt_tokens": 416.9,
-    "avg_total_ms": 557.51,
-    "p_value_f1_vs_full": 0.5001
+    "em": 41.0,
+    "f1": 49.14,
+    "sub_em": 46.5,
+    "avg_prompt_tokens": 407.7,
+    "avg_total_ms": 581.8,
+    "p_value_f1_vs_full": 0.7265
   },
   {
     "variant": "wo_Redundancy_Penalty_b0.0",
     "dataset": "triviaqa",
     "em": 68.5,
-    "f1": 75.44,
+    "f1": 75.32,
     "sub_em": 74.0,
-    "avg_prompt_tokens": 633.9,
-    "avg_total_ms": 888.22,
-    "p_value_f1_vs_full": 0.8966
+    "avg_prompt_tokens": 607.7,
+    "avg_total_ms": 891.81,
+    "p_value_f1_vs_full": 0.6807
   },
   {
     "variant": "wo_Dynamic_Budget_Fixed5",
     "dataset": "hotpotqa",
-    "em": 48.5,
-    "f1": 60.26,
-    "sub_em": 52.0,
-    "avg_prompt_tokens": 289.1,
-    "avg_total_ms": 726.02,
-    "p_value_f1_vs_full": 0.5054
+    "em": 48.0,
+    "f1": 59.76,
+    "sub_em": 51.5,
+    "avg_prompt_tokens": 289.3,
+    "avg_total_ms": 728.04,
+    "p_value_f1_vs_full": 0.117
   },
   {
     "variant": "wo_Dynamic_Budget_Fixed5",
     "dataset": "2wikimultihopqa",
-    "em": 40.5,
-    "f1": 47.43,
-    "sub_em": 45.0,
-    "avg_prompt_tokens": 269.1,
-    "avg_total_ms": 722.4,
-    "p_value_f1_vs_full": 0.1257
+    "em": 40.0,
+    "f1": 46.93,
+    "sub_em": 44.5,
+    "avg_prompt_tokens": 268.2,
+    "avg_total_ms": 723.71,
+    "p_value_f1_vs_full": 0.3559
   },
   {
     "variant": "wo_Dynamic_Budget_Fixed5",
@@ -235,68 +235,68 @@
     "em": 63.5,
     "f1": 70.18,
     "sub_em": 69.5,
-    "avg_prompt_tokens": 325.1,
-    "avg_total_ms": 782.81,
-    "p_value_f1_vs_full": 0.0085
+    "avg_prompt_tokens": 325.3,
+    "avg_total_ms": 824.87,
+    "p_value_f1_vs_full": 0.0195
   },
   {
     "variant": "wo_UShaped_Descending",
+    "dataset": "hotpotqa",
+    "em": 49.0,
+    "f1": 61.16,
+    "sub_em": 52.0,
+    "avg_prompt_tokens": 409.7,
+    "avg_total_ms": 756.47,
+    "p_value_f1_vs_full": 0.136
+  },
+  {
+    "variant": "wo_UShaped_Descending",
+    "dataset": "2wikimultihopqa",
+    "em": 40.0,
+    "f1": 47.41,
+    "sub_em": 44.5,
+    "avg_prompt_tokens": 406.6,
+    "avg_total_ms": 638.82,
+    "p_value_f1_vs_full": 0.3807
+  },
+  {
+    "variant": "wo_UShaped_Descending",
+    "dataset": "triviaqa",
+    "em": 67.5,
+    "f1": 74.11,
+    "sub_em": 73.5,
+    "avg_prompt_tokens": 585.7,
+    "avg_total_ms": 944.12,
+    "p_value_f1_vs_full": 0.4959
+  },
+  {
+    "variant": "wo_UShaped_Random",
     "dataset": "hotpotqa",
     "em": 48.0,
-    "f1": 60.16,
-    "sub_em": 51.0,
-    "avg_prompt_tokens": 437.8,
-    "avg_total_ms": 822.54,
-    "p_value_f1_vs_full": 0.3074
-  },
-  {
-    "variant": "wo_UShaped_Descending",
-    "dataset": "2wikimultihopqa",
-    "em": 41.0,
-    "f1": 49.2,
-    "sub_em": 46.0,
-    "avg_prompt_tokens": 415.7,
-    "avg_total_ms": 653.18,
-    "p_value_f1_vs_full": 0.3117
-  },
-  {
-    "variant": "wo_UShaped_Descending",
-    "dataset": "triviaqa",
-    "em": 68.5,
-    "f1": 74.65,
-    "sub_em": 74.5,
-    "avg_prompt_tokens": 615.5,
-    "avg_total_ms": 952.89,
-    "p_value_f1_vs_full": 0.5613
-  },
-  {
-    "variant": "wo_UShaped_Random",
-    "dataset": "hotpotqa",
-    "em": 49.5,
-    "f1": 60.59,
-    "sub_em": 51.0,
-    "avg_prompt_tokens": 476.5,
-    "avg_total_ms": 933.25,
-    "p_value_f1_vs_full": 0.5761
+    "f1": 60.41,
+    "sub_em": 51.5,
+    "avg_prompt_tokens": 444.2,
+    "avg_total_ms": 847.81,
+    "p_value_f1_vs_full": 0.2042
   },
   {
     "variant": "wo_UShaped_Random",
     "dataset": "2wikimultihopqa",
-    "em": 43.0,
-    "f1": 49.74,
-    "sub_em": 47.5,
-    "avg_prompt_tokens": 468.2,
-    "avg_total_ms": 916.39,
-    "p_value_f1_vs_full": 0.5534
+    "em": 42.0,
+    "f1": 49.05,
+    "sub_em": 45.5,
+    "avg_prompt_tokens": 457.5,
+    "avg_total_ms": 871.0,
+    "p_value_f1_vs_full": 0.8926
   },
   {
     "variant": "wo_UShaped_Random",
     "dataset": "triviaqa",
-    "em": 65.0,
-    "f1": 71.92,
-    "sub_em": 71.0,
-    "avg_prompt_tokens": 659.2,
-    "avg_total_ms": 1066.03,
-    "p_value_f1_vs_full": 0.0475
+    "em": 62.5,
+    "f1": 69.56,
+    "sub_em": 69.0,
+    "avg_prompt_tokens": 627.2,
+    "avg_total_ms": 1001.12,
+    "p_value_f1_vs_full": 0.0032
   }
 ]

@@ -46,13 +46,24 @@
   {
     "slm": "Qwen2.5-3B-Instruct",
     "dataset": "hotpotqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 48.0,
+    "f1": 59.81,
+    "sub_em": 50.67,
+    "avg_prompt_tokens": 707.6,
+    "avg_total_ms": 557.03,
+    "peak_mem_gb": 2.32
+  },
+  {
+    "slm": "Qwen2.5-3B-Instruct",
+    "dataset": "hotpotqa",
     "method": "Ours_QACF_RAG",
-    "em": 52.67,
-    "f1": 62.59,
-    "sub_em": 53.33,
-    "avg_prompt_tokens": 440.4,
-    "avg_total_ms": 365.39,
-    "peak_mem_gb": 2.31
+    "em": 54.0,
+    "f1": 64.52,
+    "sub_em": 56.0,
+    "avg_prompt_tokens": 412.1,
+    "avg_total_ms": 361.25,
+    "peak_mem_gb": 2.28
   },
   {
     "slm": "Qwen2.5-3B-Instruct",
@@ -101,12 +112,23 @@
   {
     "slm": "Qwen2.5-3B-Instruct",
     "dataset": "2wikimultihopqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 45.33,
+    "f1": 50.1,
+    "sub_em": 48.67,
+    "avg_prompt_tokens": 523.5,
+    "avg_total_ms": 390.26,
+    "peak_mem_gb": 2.32
+  },
+  {
+    "slm": "Qwen2.5-3B-Instruct",
+    "dataset": "2wikimultihopqa",
     "method": "Ours_QACF_RAG",
-    "em": 44.0,
-    "f1": 52.41,
-    "sub_em": 50.0,
-    "avg_prompt_tokens": 421.2,
-    "avg_total_ms": 347.29,
+    "em": 42.0,
+    "f1": 50.18,
+    "sub_em": 47.33,
+    "avg_prompt_tokens": 412.3,
+    "avg_total_ms": 335.86,
     "peak_mem_gb": 2.25
   },
   {
@@ -156,12 +178,23 @@
   {
     "slm": "Qwen2.5-3B-Instruct",
     "dataset": "triviaqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 63.33,
+    "f1": 68.42,
+    "sub_em": 68.0,
+    "avg_prompt_tokens": 1009.1,
+    "avg_total_ms": 726.1,
+    "peak_mem_gb": 2.32
+  },
+  {
+    "slm": "Qwen2.5-3B-Instruct",
+    "dataset": "triviaqa",
     "method": "Ours_QACF_RAG",
-    "em": 66.67,
-    "f1": 73.15,
-    "sub_em": 72.67,
-    "avg_prompt_tokens": 618.0,
-    "avg_total_ms": 451.6,
+    "em": 65.33,
+    "f1": 71.48,
+    "sub_em": 71.33,
+    "avg_prompt_tokens": 586.2,
+    "avg_total_ms": 487.63,
     "peak_mem_gb": 2.32
   },
   {
@@ -211,12 +244,23 @@
   {
     "slm": "Qwen2.5-1.5B-Instruct",
     "dataset": "hotpotqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 50.0,
+    "f1": 62.75,
+    "sub_em": 55.33,
+    "avg_prompt_tokens": 707.6,
+    "avg_total_ms": 378.3,
+    "peak_mem_gb": 1.51
+  },
+  {
+    "slm": "Qwen2.5-1.5B-Instruct",
+    "dataset": "hotpotqa",
     "method": "Ours_QACF_RAG",
-    "em": 49.33,
-    "f1": 61.01,
-    "sub_em": 56.67,
-    "avg_prompt_tokens": 440.4,
-    "avg_total_ms": 254.08,
+    "em": 52.0,
+    "f1": 63.73,
+    "sub_em": 60.0,
+    "avg_prompt_tokens": 412.1,
+    "avg_total_ms": 256.4,
     "peak_mem_gb": 1.44
   },
   {
@@ -266,12 +310,23 @@
   {
     "slm": "Qwen2.5-1.5B-Instruct",
     "dataset": "2wikimultihopqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 32.67,
+    "f1": 43.15,
+    "sub_em": 43.33,
+    "avg_prompt_tokens": 523.5,
+    "avg_total_ms": 255.5,
+    "peak_mem_gb": 1.56
+  },
+  {
+    "slm": "Qwen2.5-1.5B-Instruct",
+    "dataset": "2wikimultihopqa",
     "method": "Ours_QACF_RAG",
-    "em": 36.67,
-    "f1": 47.05,
-    "sub_em": 48.67,
-    "avg_prompt_tokens": 421.2,
-    "avg_total_ms": 233.87,
+    "em": 36.0,
+    "f1": 45.24,
+    "sub_em": 46.0,
+    "avg_prompt_tokens": 412.3,
+    "avg_total_ms": 221.83,
     "peak_mem_gb": 1.44
   },
   {
@@ -321,12 +376,23 @@
   {
     "slm": "Qwen2.5-1.5B-Instruct",
     "dataset": "triviaqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 58.67,
+    "f1": 66.56,
+    "sub_em": 67.33,
+    "avg_prompt_tokens": 1009.1,
+    "avg_total_ms": 500.53,
+    "peak_mem_gb": 1.56
+  },
+  {
+    "slm": "Qwen2.5-1.5B-Instruct",
+    "dataset": "triviaqa",
     "method": "Ours_QACF_RAG",
     "em": 62.0,
-    "f1": 70.49,
-    "sub_em": 73.33,
-    "avg_prompt_tokens": 618.0,
-    "avg_total_ms": 309.49,
+    "f1": 69.96,
+    "sub_em": 72.67,
+    "avg_prompt_tokens": 586.2,
+    "avg_total_ms": 352.71,
     "peak_mem_gb": 1.44
   },
   {
@@ -376,12 +442,23 @@
   {
     "slm": "Qwen2.5-7B-Instruct",
     "dataset": "hotpotqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 56.0,
+    "f1": 68.49,
+    "sub_em": 61.33,
+    "avg_prompt_tokens": 707.6,
+    "avg_total_ms": 1030.54,
+    "peak_mem_gb": 4.74
+  },
+  {
+    "slm": "Qwen2.5-7B-Instruct",
+    "dataset": "hotpotqa",
     "method": "Ours_QACF_RAG",
-    "em": 58.67,
-    "f1": 68.68,
+    "em": 58.0,
+    "f1": 68.01,
     "sub_em": 62.0,
-    "avg_prompt_tokens": 440.4,
-    "avg_total_ms": 692.88,
+    "avg_prompt_tokens": 412.1,
+    "avg_total_ms": 672.77,
     "peak_mem_gb": 4.53
   },
   {
@@ -431,13 +508,24 @@
   {
     "slm": "Qwen2.5-7B-Instruct",
     "dataset": "2wikimultihopqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 35.33,
+    "f1": 42.73,
+    "sub_em": 40.67,
+    "avg_prompt_tokens": 523.5,
+    "avg_total_ms": 776.25,
+    "peak_mem_gb": 4.71
+  },
+  {
+    "slm": "Qwen2.5-7B-Instruct",
+    "dataset": "2wikimultihopqa",
     "method": "Ours_QACF_RAG",
-    "em": 41.33,
-    "f1": 50.47,
-    "sub_em": 48.67,
-    "avg_prompt_tokens": 421.2,
-    "avg_total_ms": 668.83,
-    "peak_mem_gb": 4.54
+    "em": 42.67,
+    "f1": 50.11,
+    "sub_em": 49.33,
+    "avg_prompt_tokens": 412.3,
+    "avg_total_ms": 652.52,
+    "peak_mem_gb": 4.52
   },
   {
     "slm": "Qwen2.5-7B-Instruct",
@@ -486,12 +574,23 @@
   {
     "slm": "Qwen2.5-7B-Instruct",
     "dataset": "triviaqa",
-    "method": "Ours_QACF_RAG",
-    "em": 72.67,
-    "f1": 78.03,
+    "method": "B8_CE_MMR_Sent",
+    "em": 74.0,
+    "f1": 78.14,
     "sub_em": 78.67,
-    "avg_prompt_tokens": 618.0,
-    "avg_total_ms": 848.57,
+    "avg_prompt_tokens": 1009.1,
+    "avg_total_ms": 1435.72,
+    "peak_mem_gb": 4.73
+  },
+  {
+    "slm": "Qwen2.5-7B-Instruct",
+    "dataset": "triviaqa",
+    "method": "Ours_QACF_RAG",
+    "em": 72.0,
+    "f1": 77.14,
+    "sub_em": 78.0,
+    "avg_prompt_tokens": 586.2,
+    "avg_total_ms": 858.95,
     "peak_mem_gb": 4.58
   },
   {
@@ -541,12 +640,23 @@
   {
     "slm": "Llama-3.2-3B-Instruct",
     "dataset": "hotpotqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 57.33,
+    "f1": 68.17,
+    "sub_em": 62.0,
+    "avg_prompt_tokens": 703.5,
+    "avg_total_ms": 558.11,
+    "peak_mem_gb": 2.44
+  },
+  {
+    "slm": "Llama-3.2-3B-Instruct",
+    "dataset": "hotpotqa",
     "method": "Ours_QACF_RAG",
     "em": 58.0,
-    "f1": 67.75,
+    "f1": 68.4,
     "sub_em": 62.0,
-    "avg_prompt_tokens": 445.9,
-    "avg_total_ms": 383.45,
+    "avg_prompt_tokens": 418.6,
+    "avg_total_ms": 378.93,
     "peak_mem_gb": 2.33
   },
   {
@@ -596,12 +706,23 @@
   {
     "slm": "Llama-3.2-3B-Instruct",
     "dataset": "2wikimultihopqa",
+    "method": "B8_CE_MMR_Sent",
+    "em": 34.67,
+    "f1": 41.4,
+    "sub_em": 39.33,
+    "avg_prompt_tokens": 525.2,
+    "avg_total_ms": 404.15,
+    "peak_mem_gb": 2.42
+  },
+  {
+    "slm": "Llama-3.2-3B-Instruct",
+    "dataset": "2wikimultihopqa",
     "method": "Ours_QACF_RAG",
     "em": 44.0,
-    "f1": 53.11,
-    "sub_em": 53.33,
-    "avg_prompt_tokens": 425.0,
-    "avg_total_ms": 363.43,
+    "f1": 52.0,
+    "sub_em": 52.0,
+    "avg_prompt_tokens": 416.6,
+    "avg_total_ms": 354.19,
     "peak_mem_gb": 2.33
   },
   {
@@ -651,12 +772,23 @@
   {
     "slm": "Llama-3.2-3B-Instruct",
     "dataset": "triviaqa",
-    "method": "Ours_QACF_RAG",
-    "em": 67.33,
-    "f1": 73.26,
+    "method": "B8_CE_MMR_Sent",
+    "em": 64.0,
+    "f1": 71.29,
     "sub_em": 72.0,
-    "avg_prompt_tokens": 619.7,
-    "avg_total_ms": 463.25,
+    "avg_prompt_tokens": 1001.2,
+    "avg_total_ms": 731.85,
+    "peak_mem_gb": 2.37
+  },
+  {
+    "slm": "Llama-3.2-3B-Instruct",
+    "dataset": "triviaqa",
+    "method": "Ours_QACF_RAG",
+    "em": 66.67,
+    "f1": 72.72,
+    "sub_em": 71.33,
+    "avg_prompt_tokens": 588.7,
+    "avg_total_ms": 500.33,
     "peak_mem_gb": 2.33
   }
 ]

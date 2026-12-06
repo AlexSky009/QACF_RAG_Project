@@ -85,6 +85,23 @@ class DualSignalFeatureExtractor:
         )
 
     @torch.inference_mode()
+    def predict_ce_sorted(self, query: str, texts: Sequence[str], batch_size: int = 64) -> np.ndarray:
+        """Length-sorted Cross-Encoder inference on MPS/CPU to minimize sequence-padding waste."""
+        n = len(texts)
+        if n == 0:
+            return np.zeros(0, dtype=np.float32)
+        order = sorted(range(n), key=lambda idx: len(texts[idx]))
+        sorted_pairs = [[query, texts[idx]] for idx in order]
+        sorted_preds = np.asarray(
+            self.cross_encoder.predict(sorted_pairs, batch_size=batch_size, show_progress_bar=False),
+            dtype=np.float32,
+        )
+        out = np.empty(n, dtype=np.float32)
+        for pos, orig_idx in enumerate(order):
+            out[orig_idx] = sorted_preds[pos]
+        return out
+
+    @torch.inference_mode()
     def extract_sample_features(
         self,
         query: str,
@@ -93,8 +110,6 @@ class DualSignalFeatureExtractor:
         batch_size: int = 64,
     ) -> Dict:
         """Compute all chunk-level and sentence-level features with exact wall-clock timing."""
-        t0 = time.perf_counter()
-
         # 1. Chunk-level scores (for Chunk Reranking baselines B3 and B4)
         chunk_texts = [
             f"[{p.get('title', '')}] "
@@ -107,11 +122,8 @@ class DualSignalFeatureExtractor:
 
         t_ce_chunk0 = time.perf_counter()
         if chunk_texts:
-            chunk_pairs = [[query, ct[:1200]] for ct in chunk_texts]
-            chunk_ce_logits = np.asarray(
-                self.cross_encoder.predict(chunk_pairs, batch_size=batch_size, show_progress_bar=False),
-                dtype=np.float32,
-            )
+            trunc_chunks = [ct[:1200] for ct in chunk_texts]
+            chunk_ce_logits = self.predict_ce_sorted(query, trunc_chunks, batch_size=32)
         else:
             chunk_ce_logits = np.zeros(0, dtype=np.float32)
         if self.device == "mps":
@@ -129,11 +141,7 @@ class DualSignalFeatureExtractor:
 
         t_ce_sent0 = time.perf_counter()
         if anchored_texts:
-            anchored_pairs = [[query, st] for st in anchored_texts]
-            sent_ce_logits_anchored = np.asarray(
-                self.cross_encoder.predict(anchored_pairs, batch_size=batch_size, show_progress_bar=False),
-                dtype=np.float32,
-            )
+            sent_ce_logits_anchored = self.predict_ce_sorted(query, anchored_texts, batch_size=32)
         else:
             sent_ce_logits_anchored = np.zeros(0, dtype=np.float32)
         if self.device == "mps":
@@ -142,11 +150,7 @@ class DualSignalFeatureExtractor:
 
         # Also score raw_texts for strict 'w/o Title Anchoring' ablation (excluded from QACF-RAG runtime latency)
         if raw_texts:
-            raw_pairs = [[query, rt] for rt in raw_texts]
-            sent_ce_logits_raw = np.asarray(
-                self.cross_encoder.predict(raw_pairs, batch_size=batch_size, show_progress_bar=False),
-                dtype=np.float32,
-            )
+            sent_ce_logits_raw = self.predict_ce_sorted(query, raw_texts, batch_size=32)
         else:
             sent_ce_logits_raw = np.zeros(0, dtype=np.float32)
         if self.device == "mps":

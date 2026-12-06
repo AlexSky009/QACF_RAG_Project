@@ -7,13 +7,14 @@
 % 中文 XeLaTeX 字体与学术排版配置（严格兼容 Definitions/mdpi.cls v6.5e）
 %=================================================================
 \usepackage{xeCJK}
-\xeCJKsetup{CJKmath=true, PunctStyle=quanjiao}
+\xeCJKsetup{PunctStyle=quanjiao}
 \setCJKmainfont{Songti SC}[BoldFont=Songti SC Bold,ItalicFont=Kaiti SC]
 \setCJKsansfont{Hiragino Sans GB}[BoldFont=Hiragino Sans GB W6]
 \setCJKmonofont{Hiragino Sans GB}
 \setmainfont{Palatino}
 \setsansfont{Helvetica Neue}
 \setmonofont{Menlo}[Scale=0.86]
+\microtypesetup{protrusion=false}
 
 \usepackage{bm}
 \usepackage{tcolorbox}
@@ -113,7 +114,7 @@
 \AuthorNames{蓝昀天 (Yuntian Lan)}
 
 \address[1]{%
-西交利物浦大学 人工智能与先进计算学院，江苏省苏州市工业园区仁爱路 111 号，苏州 215123，中国；\href{mailto:Yuntian.Lan26@student.xjtlu.edu.cn}{Yuntian.Lan26@student.xjtlu.edu.cn}}
+西交利物浦大学 人工智能与先进计算学院，江苏省苏州市工业园区仁爱路 111 号，苏州 215123，中国}
 
 \corres{通讯作者：\href{mailto:Yuntian.Lan26@student.xjtlu.edu.cn}{Yuntian.Lan26@student.xjtlu.edu.cn}}
 
@@ -123,7 +124,7 @@
 % 结构化无小标题中文摘要（严格对齐英文终稿与 MDPI 规范）
 %=================================================================
 \abstract{%
-在统一内存边缘设备上本地部署低比特量化小语言模型（Small Language Models，SLMs，参数规模为 1.5B--7B）能够实现兼顾隐私保护与零 API 成本的检索增强生成（Retrieval-Augmented Generation，RAG）。然而，传统的 Top-$K$ 段落直接拼接范式会将 70\%--85\% 的主题近似干扰句与跨段落语义克隆句注入紧凑的注意力头中，诱发严重的“迷失在中间（Lost-in-the-Middle）”精度退化与二次方预填充延迟，而现有词元级压缩器在轻量级模型上极易破坏句法结构与命名实体指代完整性。为此，本文提出一种面向边缘端 SLM 的免训练、即插即用检索后上下文精炼框架 QACF-RAG。该框架将检索段落解耦为带文档标题共指锚定的话语句，并协同执行三个轻量级模块：（1）结合两阶段混合词汇-稠密初筛、段落上下文校准交叉编码双信号融合与跨文档实体桥接传播的相关性打分机制；（2）在抑制同实体克隆句的同时保护异实体平行多跳谓词的实体一致性感知铰链多样性集合选择算子（EC-Hinge）；以及（3）联合查询复杂度与得分弥散度的动态早停预算机制，配合按母段落归组的 U 型首因-近因双边界锚定重排序。在配备 32~GB 统一内存的 Apple M6 边缘平台上，基于 \textit{HotpotQA}、\textit{2WikiMultiHopQA} 与 \textit{TriviaQA} 共 1,500 条保留测试查询、7 种基线、9 组消融变体及 4 款 4-bit 量化 SLM（Qwen2.5-1.5B/3B/7B-Instruct 与 Llama-3.2-3B-Instruct）开展的实验表明：QACF-RAG 在 Qwen2.5-3B 上取得最高宏平均精度（EM 达 54.87\%，F1 达 62.85\%，较未压缩 Top-10 RAG 提升 $+6.66$ F1，较 LLMLingua-2 提升 $+21.73$ F1），平均削减 68.8\% 输入提示词元（1,592.2 降至 496.7），并在 1.44--4.58~GB 峰值内存约束下实现 $1.81{\times}\text{--}2.45{\times}$ 端到端加速，验证了其在消费级边缘硬件上实时离线部署的可行性。}
+在统一内存边缘设备上本地部署低比特量化小语言模型（Small Language Models，SLMs，参数规模为 1.5B--7B）能够实现兼顾隐私保护与零 API 成本的检索增强生成（Retrieval-Augmented Generation，RAG）。然而，传统的 Top-$K$ 段落直接拼接范式会将 70\%--85\% 的主题近似干扰句与跨段落语义克隆句注入紧凑的注意力头中，诱发严重的“迷失在中间（Lost-in-the-Middle）”精度退化与二次方预填充延迟，而现有词元级压缩器在轻量级模型上极易破坏句法结构与命名实体指代完整性。为此，本文提出一种面向边缘端 SLM 的免训练、即插即用检索后上下文精炼框架 QACF-RAG。该框架将检索段落解耦为带文档标题共指锚定的话语句，并协同执行三个轻量级模块：（1）结合两阶段混合词汇-稠密初筛、段落上下文校准交叉编码双信号融合与跨文档实体桥接传播的相关性打分机制；（2）在抑制同实体克隆句的同时保护异实体平行多跳谓词的实体一致性感知铰链多样性集合选择算子（EC-Hinge）；以及（3）联合查询复杂度与得分弥散度的动态早停预算机制，配合按母段落归组的 U 型首因-近因双边界锚定重排序。在配备 32~GB 统一内存的 Apple M6 边缘平台上，基于 \textit{HotpotQA}、\textit{2WikiMultiHopQA} 与 \textit{TriviaQA} 共 1,500 条保留测试查询、9 种竞争基线、9 组消融变体、$\pm 15\%$ 先验摄动检验及 4 款 4-bit 量化 SLM（Qwen2.5-1.5B/3B/7B-Instruct 与 Llama-3.2-3B-Instruct）开展的实验表明：QACF-RAG 在全部 1.5B--3B 紧凑模型上包揽最高综合精度并在 7B 上居全部压缩方法之首（Qwen2.5-3B 上 EM 达 54.80\%、F1 达 62.60\%，较未压缩 Top-10 RAG 提升 $+6.41$ F1，较 CE-MMR 提升 $+3.05$ F1，较 LLMLingua-2 提升 $+21.48$ F1），平均削减 70.2\% 输入提示词元（1,592.2 降至 475.1），并在 1.44--4.58~GB 阅读器峰值内存（双编码器常驻共存共 2.02--5.16~GB）约束下实现 $1.83{\times}\text{--}2.48{\times}$ 端到端物理实测加速（7B TriviaQA 上达 $2.91{\times}$），验证了其在消费级边缘硬件上实时离线部署的可行性。}
 
 %=================================================================
 % 中文关键词

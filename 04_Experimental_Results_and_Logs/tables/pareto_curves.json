@@ -2,56 +2,56 @@
   {
     "dataset": "hotpotqa",
     "series": "QACF-RAG",
-    "param": 0.45,
-    "em": 48.2,
-    "f1": 60.21,
-    "tokens": 247.6,
-    "total_ms": 630.2
+    "param": 0.42,
+    "em": 48.4,
+    "f1": 60.41,
+    "tokens": 247.4,
+    "total_ms": 288.6
   },
   {
     "dataset": "hotpotqa",
     "series": "QACF-RAG",
-    "param": 0.26,
-    "em": 50.2,
-    "f1": 62.65,
-    "tokens": 307.0,
-    "total_ms": 680.0
+    "param": 0.28,
+    "em": 50.4,
+    "f1": 62.8,
+    "tokens": 304.3,
+    "total_ms": 312.4
   },
   {
     "dataset": "hotpotqa",
     "series": "QACF-RAG",
-    "param": 0.16,
-    "em": 50.0,
-    "f1": 61.72,
-    "tokens": 374.5,
-    "total_ms": 705.1
+    "param": 0.2,
+    "em": 50.6,
+    "f1": 62.13,
+    "tokens": 367.3,
+    "total_ms": 338.1
   },
   {
     "dataset": "hotpotqa",
     "series": "QACF-RAG",
-    "param": 0.1,
-    "em": 50.0,
-    "f1": 61.75,
-    "tokens": 448.7,
-    "total_ms": 377.2
+    "param": 0.18,
+    "em": 50.8,
+    "f1": 62.32,
+    "tokens": 421.4,
+    "total_ms": 361.5
   },
   {
     "dataset": "hotpotqa",
     "series": "QACF-RAG",
-    "param": 0.04,
-    "em": 51.4,
-    "f1": 63.44,
-    "tokens": 550.5,
-    "total_ms": 859.0
+    "param": 0.05,
+    "em": 51.0,
+    "f1": 62.29,
+    "tokens": 511.4,
+    "total_ms": 398.9
   },
   {
     "dataset": "hotpotqa",
     "series": "QACF-RAG",
-    "param": 0.01,
-    "em": 51.6,
-    "f1": 63.26,
-    "tokens": 818.0,
-    "total_ms": 1107.7
+    "param": 0.02,
+    "em": 51.2,
+    "f1": 62.14,
+    "tokens": 691.5,
+    "total_ms": 477.4
   },
   {
     "dataset": "hotpotqa",
@@ -164,56 +164,56 @@
   {
     "dataset": "2wikimultihopqa",
     "series": "QACF-RAG",
-    "param": 0.45,
-    "em": 38.4,
-    "f1": 44.33,
-    "tokens": 232.8,
-    "total_ms": 593.6
+    "param": 0.42,
+    "em": 38.6,
+    "f1": 44.63,
+    "tokens": 232.9,
+    "total_ms": 271.5
   },
   {
     "dataset": "2wikimultihopqa",
     "series": "QACF-RAG",
-    "param": 0.26,
-    "em": 44.4,
-    "f1": 50.2,
-    "tokens": 289.5,
-    "total_ms": 591.7
+    "param": 0.28,
+    "em": 43.6,
+    "f1": 49.44,
+    "tokens": 287.5,
+    "total_ms": 292.0
   },
   {
     "dataset": "2wikimultihopqa",
     "series": "QACF-RAG",
-    "param": 0.16,
-    "em": 45.8,
-    "f1": 52.13,
-    "tokens": 354.0,
-    "total_ms": 577.3
+    "param": 0.2,
+    "em": 45.6,
+    "f1": 51.97,
+    "tokens": 349.0,
+    "total_ms": 314.9
   },
   {
     "dataset": "2wikimultihopqa",
     "series": "QACF-RAG",
-    "param": 0.1,
-    "em": 47.2,
-    "f1": 53.59,
-    "tokens": 420.0,
-    "total_ms": 348.9
+    "param": 0.18,
+    "em": 46.8,
+    "f1": 52.81,
+    "tokens": 409.8,
+    "total_ms": 337.5
   },
   {
     "dataset": "2wikimultihopqa",
     "series": "QACF-RAG",
-    "param": 0.04,
-    "em": 45.4,
-    "f1": 52.12,
-    "tokens": 503.1,
-    "total_ms": 690.8
+    "param": 0.05,
+    "em": 46.4,
+    "f1": 52.83,
+    "tokens": 466.2,
+    "total_ms": 357.8
   },
   {
     "dataset": "2wikimultihopqa",
     "series": "QACF-RAG",
-    "param": 0.01,
-    "em": 40.0,
-    "f1": 46.62,
-    "tokens": 706.9,
-    "total_ms": 900.9
+    "param": 0.02,
+    "em": 42.2,
+    "f1": 48.84,
+    "tokens": 578.2,
+    "total_ms": 401.1
   },
   {
     "dataset": "2wikimultihopqa",

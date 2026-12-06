@@ -1,4 +1,4 @@
-# Exact Verified Dependencies for QACF-RAG (Apple Silicon macOS ARM64 / Python 3.11)
+# Verified Dependencies for QACF-RAG (Python 3.11+; Apple Silicon MLX + Cross-Platform PyTorch Fallback)
 torch>=2.4.0
 torchvision>=0.19.0
 transformers>=4.46.0
@@ -6,8 +6,8 @@ datasets>=3.0.0
 sentence-transformers>=3.2.0
 rank-bm25==0.2.2
 llmlingua==0.2.2
-mlx>=0.22.0
-mlx-lm>=0.21.0
+mlx>=0.22.0; sys_platform == 'darwin' and platform_machine == 'arm64'
+mlx-lm>=0.21.0; sys_platform == 'darwin' and platform_machine == 'arm64'
 numpy>=1.26.0
 pandas>=2.2.0
 pyarrow>=17.0.0

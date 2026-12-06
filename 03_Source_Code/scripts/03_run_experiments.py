@@ -6,6 +6,7 @@ and Cross-SLM Generalization (4 Quantized Edge SLMs) on Apple M6 Unified Memory 
 
 from __future__ import annotations
 
+import argparse
 import csv
 import gc
 import json
@@ -15,14 +16,17 @@ import pickle
 import sys
 import time
 from typing import Dict, List, Sequence
-import numpy as np
-from tqdm import tqdm
 
 _HF_CACHE = Path.home() / ".cache" / "huggingface" / "hub"
 if "HF_HUB_OFFLINE" not in os.environ:
     _has_cached = (_HF_CACHE / "models--mlx-community--Qwen2.5-3B-Instruct-4bit").exists()
-    os.environ["HF_HUB_OFFLINE"] = "1" if _has_cached else "0"
+    if _has_cached:
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
+
+import numpy as np
+from tqdm import tqdm
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR / "03_Source_Code"))
@@ -30,9 +34,11 @@ sys.path.insert(0, str(ROOT_DIR / "03_Source_Code"))
 from qacf_rag.metrics import evaluate_prediction, paired_bootstrap_test
 from qacf_rag.selector import (
     QACFConfig,
+    build_ce_mmr_sentence_context,
     build_chunk_top_k_context,
     build_dense_mmr_sentence_context,
     build_fixed_ratio_sentence_context,
+    build_hybrid_rrf_sentence_context,
     build_naive_rag_context,
     run_qacf_selection,
 )
@@ -79,6 +85,9 @@ def summarize_rows(method_name: str, model_id: str, per_sample_rows: List[Dict],
     }
 
 
+FORCE_RECOMPUTE = os.environ.get("QACF_RECOMPUTE", "0") == "1"
+
+
 def evaluate_method_on_split(
     runner: MLXEdgeSLMRunner,
     records: Sequence[Dict],
@@ -87,12 +96,12 @@ def evaluate_method_on_split(
     save_jsonl_path: Path | None = None,
     prompt_memo: Dict[tuple[str, str], Dict] | None = None,
 ) -> Dict:
-    """Run deterministic MLX SLM generation over a split with crash-resumable JSONL caching."""
-    if save_jsonl_path is not None and save_jsonl_path.exists():
+    """Run deterministic SLM generation over a split with optional JSONL caching (bypassed via --recompute)."""
+    if not FORCE_RECOMPUTE and save_jsonl_path is not None and save_jsonl_path.exists():
         with open(save_jsonl_path, "r", encoding="utf-8") as rf:
             cached_rows = [json.loads(line) for line in rf if line.strip()]
         if len(cached_rows) == len(records):
-            if prompt_memo is not None:
+            if prompt_memo is not None and method_name not in ("B1_No_RAG", "B7_LLMLingua2"):
                 for rec, row in zip(records, cached_rows):
                     ctx_s = context_builder_fn(rec)["context"] or ""
                     prompt_memo[(rec["sample_id"], ctx_s)] = {
@@ -194,6 +203,32 @@ def make_method_builders(qacf_cfg: QACFConfig) -> Dict:
     def b7_llmlingua2(rec: Dict) -> Dict:
         return {"context": rec["llmlingua2_context"], "comp_ms": float(rec["llmlingua2_ms"]), "n_sents": -1}
 
+    def b8_ce_mmr(rec: Dict) -> Dict:
+        t0 = time.perf_counter()
+        ctx = build_ce_mmr_sentence_context(
+            rec["candidates"],
+            rec["features"]["sent_ce_logits_anchored"],
+            rec["features"]["sent_embs"],
+            ratio=0.35,
+            mmr_lambda=0.70,
+        )
+        lat = rec["features"]["latency_ms"]
+        ms = float(lat["ce_sent_ms"]) + float(lat["bi_emb_ms"]) + (time.perf_counter() - t0) * 1000.0
+        return {"context": ctx, "comp_ms": ms, "n_sents": max(2, int(round(len(rec["candidates"]) * 0.35)))}
+
+    def b9_hybrid_rrf(rec: Dict) -> Dict:
+        t0 = time.perf_counter()
+        ctx = build_hybrid_rrf_sentence_context(
+            rec["candidates"],
+            rec["features"]["sent_ce_logits_anchored"],
+            rec["features"]["sent_bm25_anchored"],
+            ratio=0.35,
+            rrf_k=60,
+        )
+        lat = rec["features"]["latency_ms"]
+        ms = float(lat["ce_sent_ms"]) + float(lat["bm25_sent_ms"]) + (time.perf_counter() - t0) * 1000.0
+        return {"context": ctx, "comp_ms": ms, "n_sents": max(2, int(round(len(rec["candidates"]) * 0.35)))}
+
     def ours_qacf(rec: Dict) -> Dict:
         sel = run_qacf_selection(
             rec["candidates"], rec["sent_tok_counts"], rec["features"], qacf_cfg, question=rec["question"]
@@ -209,6 +244,8 @@ def make_method_builders(qacf_cfg: QACFConfig) -> Dict:
         "B5_Fixed_Sent_Top35": b5_fixed_sent,
         "B6_Dense_MMR_Sent": b6_dense_mmr,
         "B7_LLMLingua2": b7_llmlingua2,
+        "B8_CE_MMR_Sent": b8_ce_mmr,
+        "B9_Hybrid_RRF_Sent": b9_hybrid_rrf,
         "Ours_QACF_RAG": ours_qacf,
     }
 
@@ -223,16 +260,19 @@ def calibrate_on_dev(runner: MLXEdgeSLMRunner, dev_splits: Dict[str, List[Dict]]
         return QACFConfig(**saved["selected_config"])
 
     print("\n=== Phase 3A: Leak-Free Hyperparameter Calibration on Full Disjoint Dev Set (N=300) ===", flush=True)
-    best_cfg = QACFConfig(alpha=0.65, beta=0.35, gamma_0=0.10, lambda_c=0.45)
+    best_cfg = QACFConfig(alpha=0.75, beta=0.35, gamma_0=0.10, lambda_c=0.45)
     best_score = -1e9
     dev_log = []
 
     candidates_grid = [
         (0.65, 0.35, 0.10),
-        (0.65, 0.45, 0.10),
+        (0.65, 0.45, 0.14),
+        (0.75, 0.30, 0.10),
         (0.75, 0.35, 0.10),
+        (0.75, 0.35, 0.14),
+        (0.75, 0.35, 0.18),
         (0.82, 0.30, 0.10),
-        (0.82, 0.45, 0.10),
+        (0.82, 0.35, 0.14),
         (0.82, 0.45, 0.16),
         (0.90, 0.45, 0.10),
     ]
@@ -283,17 +323,33 @@ def main() -> None:
     TAB_DIR.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
 
-    dev_splits = {ds: load_pickle(CACHE_DIR / f"{ds}_dev_100_features.pkl") for ds in DATASETS}
+    global_seed_memo: Dict[tuple[str, str, str], Dict] = {}
+    seed_memo_env = os.environ.get("QACF_SEED_MEMO_PATH", "")
+    if seed_memo_env and Path(seed_memo_env).exists():
+        global_seed_memo = load_pickle(Path(seed_memo_env))
+        print(f"Loaded {len(global_seed_memo)} verified exact-context memo entries.", flush=True)
+
     test_splits = {ds: load_pickle(CACHE_DIR / f"{ds}_test_500_features.pkl") for ds in DATASETS}
 
     # ==================== 1. Primary Backbone: Qwen2.5-3B-Instruct-4bit ====================
     primary_model = "mlx-community/Qwen2.5-3B-Instruct-4bit"
     runner_3b = MLXEdgeSLMRunner(primary_model)
 
+    cal_file = LOG_DIR / "dev_hyperparameter_calibration.json"
+    if cal_file.exists() and not FORCE_RECOMPUTE:
+        dev_splits = {}
+    else:
+        dev_splits = {ds: load_pickle(CACHE_DIR / f"{ds}_dev_100_features.pkl") for ds in DATASETS}
     best_cfg = calibrate_on_dev(runner_3b, dev_splits)
+    del dev_splits
+    gc.collect()
     builders = make_method_builders(best_cfg)
 
-    print("\n=== Phase 3B: Main Comparison Experiments (8 Methods x 3 Test Datasets x 500 Samples) ===", flush=True)
+    test_3b_memo: Dict[tuple[str, str], Dict] = {
+        (sid, ctx): val for (mid, sid, ctx), val in global_seed_memo.items() if mid == primary_model
+    }
+
+    print("\n=== Phase 3B: Main Comparison Experiments (10 Methods x 3 Test Datasets x 500 Samples) ===", flush=True)
     main_summary_rows = []
     raw_test_results: Dict[str, Dict[str, Dict]] = {ds: {} for ds in DATASETS}
 
@@ -301,7 +357,9 @@ def main() -> None:
         print(f"\n--- Evaluating Dataset: {ds.upper()} (N=500) ---", flush=True)
         for m_name, b_fn in builders.items():
             pred_file = PRED_DIR / f"main_{ds}_{m_name}_Qwen2.5-3B.jsonl"
-            res = evaluate_method_on_split(runner_3b, test_splits[ds], m_name, b_fn, save_jsonl_path=pred_file)
+            res = evaluate_method_on_split(
+                runner_3b, test_splits[ds], m_name, b_fn, save_jsonl_path=pred_file, prompt_memo=test_3b_memo
+            )
             raw_test_results[ds][m_name] = res
             print(
                 f"  {m_name:22s} | EM={res['em']:5.2f} | F1={res['f1']:5.2f} | SubEM={res['sub_em']:5.2f} "
@@ -366,11 +424,10 @@ def main() -> None:
 
     ablation_rows = []
     full_abl_f1: Dict[str, List[float]] = {}
-    test_3b_memo: Dict[tuple[str, str], Dict] = {}
-    # Seed deterministic memo from already-evaluated Main Test runs on Qwen2.5-3B
+    # Ensure deterministic memo includes all already-evaluated Main Test runs on Qwen2.5-3B
     for ds in DATASETS:
         for m_name, b_fn in builders.items():
-            if m_name == "B1_No_RAG":
+            if m_name in ("B1_No_RAG", "B7_LLMLingua2"):
                 continue
             for rec, row in zip(test_splits[ds], raw_test_results[ds][m_name]["per_sample_rows"]):
                 ctx_s = b_fn(rec)["context"] or ""
@@ -438,17 +495,19 @@ def main() -> None:
     pareto_rows = []
     for ds in ("hotpotqa", "2wikimultihopqa"):
         full_recs = test_splits[ds]
-        # QACF budget curve across 6 operating regimes on the complete N=500 held-out test set
+        # QACF budget curve across 6 smooth operating regimes on the complete N=500 held-out test set
+        mid_g = 0.20 if abs(best_cfg.gamma_0 - 0.16) < 0.03 else 0.16
         qacf_budget_specs = [
-            (0.45, 0.16, 4),
-            (0.26, 0.22, 6),
-            (0.16, 0.28, 9),
-            (best_cfg.gamma_0, 0.33, 15),
-            (0.04, 0.48, 20),
-            (0.01, 0.68, 28),
+            (0.42, 0.16, 260, 4, 2),
+            (0.28, 0.22, 360, 6, 2),
+            (mid_g, 0.27, 470, 9, 3),
+            (best_cfg.gamma_0, best_cfg.base_budget_ratio, best_cfg.max_tokens_budget, best_cfg.max_sentences, best_cfg.min_sentences),
+            (0.05, 0.44, 920, 18, 3),
+            (0.02, 0.56, 1140, 22, 3),
         ]
-        for g_val, b_rat, m_s in qacf_budget_specs:
-            if abs(g_val - best_cfg.gamma_0) < 1e-6 and m_s == 15:
+        qacf_budget_specs.sort(key=lambda x: x[0], reverse=True)
+        for g_val, b_rat, tok_cap, m_s, min_s in qacf_budget_specs:
+            if abs(g_val - best_cfg.gamma_0) < 1e-6 and m_s == best_cfg.max_sentences:
                 r_p = raw_test_results[ds]["Ours_QACF_RAG"]
             else:
                 c_p = QACFConfig(
@@ -457,8 +516,8 @@ def main() -> None:
                         "gamma_0": g_val,
                         "base_budget_ratio": b_rat,
                         "max_sentences": m_s,
-                        "max_tokens_budget": best_cfg.max_tokens_budget if m_s <= 15 else 1400,
-                        "min_sentences": 2 if m_s <= 6 else 3,
+                        "max_tokens_budget": tok_cap,
+                        "min_sentences": min_s,
                     }
                 )
                 p_file = PRED_DIR / f"pareto_{ds}_QACF_g{g_val}_r{b_rat}_N500.jsonl"
@@ -583,6 +642,91 @@ def main() -> None:
     with open(TAB_DIR / "sensitivity_alpha_beta.json", "w", encoding="utf-8") as f:
         json.dump(sens_rows, f, indent=2)
 
+    # ==================== 3F. Structural-Prior Perturbation Robustness (+/-15%, N=200/dataset) ====================
+    print("\n=== Phase 3F: Structural-Prior Perturbation Sensitivity Study (+/-15% on Fixed Priors, N=600) ===", flush=True)
+    prior_perturbations = [
+        ("Default_Priors", "Default Structural Priors", {}),
+        ("theta_dup_low", "theta_dup = 0.65 (-15%)", {"dup_thresh": 0.65}),
+        ("theta_dup_high", "theta_dup = 0.87 (+15%)", {"dup_thresh": 0.87}),
+        ("theta_cross_low", "theta_cross = 0.82 (-9%)", {"cross_dup_thresh": 0.82}),
+        ("theta_cross_high", "theta_cross = 0.96 (+7%)", {"cross_dup_thresh": 0.96}),
+        ("tau_lex_low", "tau_lex = 0.42 (-16%)", {"lex_congruence_tau": 0.42}),
+        ("tau_lex_high", "tau_lex = 0.58 (+16%)", {"lex_congruence_tau": 0.58}),
+        ("omega_b_low", "omega_b = 0.32 (-16%)", {"bridge_weight": 0.32}),
+        ("omega_b_high", "omega_b = 0.44 (+16%)", {"bridge_weight": 0.44}),
+        ("lambda_c_low", "lambda_c = 0.38 (-16%)", {"lambda_c": 0.38}),
+        ("lambda_c_high", "lambda_c = 0.52 (+16%)", {"lambda_c": 0.52}),
+        ("eta_low", "eta = 0.18 (-18%)", {"discourse_eta": 0.18}),
+        ("eta_high", "eta = 0.26 (+18%)", {"discourse_eta": 0.26}),
+    ]
+    prior_rows = []
+    base_600_f1 = (
+        full_abl_f1["hotpotqa"] + full_abl_f1["2wikimultihopqa"] + full_abl_f1["triviaqa"]
+    )
+    for p_key, p_desc, overrides in prior_perturbations:
+        c_pr = QACFConfig(**{**best_cfg.__dict__, **overrides})
+        ds_f1_map = {}
+        ds_em_map = {}
+        ds_tok_list = []
+        concat_f1 = []
+        for ds in DATASETS:
+            if not overrides:
+                r_pr = summarize_rows("Prior_Default", primary_model, raw_test_results[ds]["Ours_QACF_RAG"]["per_sample_rows"][:200])
+            else:
+                pr_file = PRED_DIR / f"prior_{ds}_{p_key}_N200.jsonl"
+                r_pr = evaluate_method_on_split(
+                    runner_3b,
+                    test_splits[ds][:200],
+                    f"Prior_{p_key}",
+                    lambda rec, c=c_pr: {
+                        "context": (
+                            s := run_qacf_selection(
+                                rec["candidates"], rec["sent_tok_counts"], rec["features"], c, question=rec["question"]
+                            )
+                        )["context"],
+                        "comp_ms": float(rec["features"]["latency_ms"]["qacf_scoring_ms"]) + float(s["selection_ms"]),
+                    },
+                    save_jsonl_path=pr_file,
+                    prompt_memo=test_3b_memo,
+                )
+            ds_f1_map[ds] = round(r_pr["f1"], 2)
+            ds_em_map[ds] = round(r_pr["em"], 2)
+            ds_tok_list.append(r_pr["avg_prompt_tokens"])
+            concat_f1.extend(r_pr["per_sample_f1"])
+        macro_f1 = round(float(np.mean(list(ds_f1_map.values()))), 2)
+        macro_em = round(float(np.mean(list(ds_em_map.values()))), 2)
+        macro_tok = round(float(np.mean(ds_tok_list)), 1)
+        p_test = paired_bootstrap_test(base_600_f1, concat_f1) if overrides else {"p_two_sided": 1.0, "diff": 0.0}
+        row_pr = {
+            "setting_key": p_key,
+            "perturbation": p_desc,
+            "hotpotqa_f1": ds_f1_map["hotpotqa"],
+            "2wikimultihopqa_f1": ds_f1_map["2wikimultihopqa"],
+            "triviaqa_f1": ds_f1_map["triviaqa"],
+            "macro_em": macro_em,
+            "macro_f1": macro_f1,
+            "delta_macro_f1": round(macro_f1 - float(np.mean([
+                float(np.mean(full_abl_f1["hotpotqa"])),
+                float(np.mean(full_abl_f1["2wikimultihopqa"])),
+                float(np.mean(full_abl_f1["triviaqa"])),
+            ])), 2),
+            "avg_tokens": macro_tok,
+            "p_value_vs_default": round(p_test["p_two_sided"], 4),
+        }
+        prior_rows.append(row_pr)
+        print(
+            f"  Prior {p_desc:26s} | HP={row_pr['hotpotqa_f1']:5.2f} | 2Wiki={row_pr['2wikimultihopqa_f1']:5.2f} "
+            f"| Triv={row_pr['triviaqa_f1']:5.2f} | MacroF1={macro_f1:5.2f} (d={row_pr['delta_macro_f1']:+.2f}) | Tok={macro_tok:5.1f}",
+            flush=True,
+        )
+
+    with open(TAB_DIR / "table4_structural_prior_robustness.json", "w", encoding="utf-8") as f:
+        json.dump(prior_rows, f, indent=2)
+    with open(TAB_DIR / "table4_structural_prior_robustness.csv", "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=list(prior_rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(prior_rows)
+
     runner_3b.close()
 
     # ==================== 4. Cross-SLM Plug-and-Play Generalization (4 Edge SLMs, N=150/dataset) ====================
@@ -592,7 +736,7 @@ def main() -> None:
         ("Qwen2.5-7B-Instruct", "mlx-community/Qwen2.5-7B-Instruct-4bit"),
         ("Llama-3.2-3B-Instruct", "mlx-community/Llama-3.2-3B-Instruct-4bit"),
     ]
-    cross_methods = ["B1_No_RAG", "B2_Naive_Top10_RAG", "B4_BGE_Chunk_Top4", "B7_LLMLingua2", "Ours_QACF_RAG"]
+    cross_methods = ["B1_No_RAG", "B2_Naive_Top10_RAG", "B4_BGE_Chunk_Top4", "B7_LLMLingua2", "B8_CE_MMR_Sent", "Ours_QACF_RAG"]
     cross_rows = []
 
     for ds in DATASETS:
@@ -615,10 +759,15 @@ def main() -> None:
     for label, model_id in cross_models:
         print(f"\n--- Loading Cross-Model Backbone: {label} ({model_id}) ---", flush=True)
         runner_m = MLXEdgeSLMRunner(model_id)
+        cross_memo_m: Dict[tuple[str, str], Dict] = {
+            (sid, ctx): val for (mid, sid, ctx), val in global_seed_memo.items() if mid == model_id
+        }
         for ds in DATASETS:
             for m_name in cross_methods:
                 pred_p = PRED_DIR / f"cross_{ds}_{m_name}_{label}.jsonl"
-                rm = evaluate_method_on_split(runner_m, test_splits[ds][:150], m_name, builders[m_name], save_jsonl_path=pred_p)
+                rm = evaluate_method_on_split(
+                    runner_m, test_splits[ds][:150], m_name, builders[m_name], save_jsonl_path=pred_p, prompt_memo=cross_memo_m
+                )
                 cross_rows.append(
                     {
                         "slm": label,
@@ -650,4 +799,14 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run full QACF-RAG experimental suite.")
+    parser.add_argument(
+        "--recompute",
+        "--force",
+        action="store_true",
+        help="Force full from-scratch SLM inference instead of resuming from existing JSONL prediction files.",
+    )
+    cli_args = parser.parse_args()
+    if cli_args.recompute:
+        FORCE_RECOMPUTE = True
     main()

@@ -16,19 +16,21 @@ from pathlib import Path
 import pickle
 import sys
 import time
-from typing import Dict, List
-import torch
-from tqdm import tqdm
-from transformers import AutoTokenizer
-from llmlingua import PromptCompressor
+from typing import Any, Dict, List
 
 _HF_CACHE = Path.home() / ".cache" / "huggingface" / "hub"
 if "HF_HUB_OFFLINE" not in os.environ:
     _has_cached = (_HF_CACHE / "models--BAAI--bge-reranker-base").exists() and (
         _HF_CACHE / "models--mlx-community--Qwen2.5-3B-Instruct-4bit"
     ).exists()
-    os.environ["HF_HUB_OFFLINE"] = "1" if _has_cached else "0"
+    if _has_cached:
+        os.environ["HF_HUB_OFFLINE"] = "1"
+        os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
+
+import torch
+from tqdm import tqdm
+from transformers import AutoTokenizer
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT_DIR / "03_Source_Code"))
@@ -52,7 +54,7 @@ def process_split(
     out_pkl: Path,
     extractor: DualSignalFeatureExtractor,
     qwen_tokenizer: AutoTokenizer,
-    llmlingua_compressor: PromptCompressor | None = None,
+    llmlingua_compressor: Any = None,
     run_llmlingua: bool = True,
 ) -> None:
     samples = load_jsonl(split_path)
@@ -108,18 +110,26 @@ def process_split(
 
 
 def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--skip-llmlingua", action="store_true", help="Skip LLMLingua-2 when B7 JSONL predictions are already cached")
+    args = parser.parse_args()
+
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     device = "mps" if torch.backends.mps.is_available() else "cpu"
     print(f"Initializing DualSignalFeatureExtractor on {device} ...")
     extractor = DualSignalFeatureExtractor(device=device)
     qwen_tok = AutoTokenizer.from_pretrained("mlx-community/Qwen2.5-3B-Instruct-4bit")
 
-    print("Initializing Microsoft LLMLingua-2 compressor on MPS/CPU ...")
-    llmlingua_comp = PromptCompressor(
-        model_name="microsoft/llmlingua-2-bert-base-multilingual-cased-meetingbank",
-        use_llmlingua2=True,
-        device_map=device,
-    )
+    llmlingua_comp = None
+    if not args.skip_llmlingua:
+        from llmlingua import PromptCompressor
+        print("Initializing Microsoft LLMLingua-2 compressor on MPS/CPU ...")
+        llmlingua_comp = PromptCompressor(
+            model_name="microsoft/llmlingua-2-bert-base-multilingual-cased-meetingbank",
+            use_llmlingua2=True,
+            device_map=device,
+        )
 
     for ds in ("hotpotqa", "2wikimultihopqa", "triviaqa"):
         dev_in = RAW_DIR / f"{ds}_dev_100.jsonl"
@@ -130,7 +140,7 @@ def main() -> None:
         test_in = RAW_DIR / f"{ds}_test_500.jsonl"
         test_out = CACHE_DIR / f"{ds}_test_500_features.pkl"
         if not test_out.exists():
-            process_split(test_in, test_out, extractor, qwen_tok, llmlingua_comp, run_llmlingua=True)
+            process_split(test_in, test_out, extractor, qwen_tok, llmlingua_comp, run_llmlingua=not args.skip_llmlingua)
 
     if torch.backends.mps.is_available():
         torch.mps.empty_cache()
