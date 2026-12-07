@@ -107,7 +107,7 @@
 \subsection{话语锚定分句与两阶段双信号融合打分}\label{sec:method_scoring}
 
 \subsubsection{防缩写误切分句与文档标题共指锚定}
-将多句长文本块拆分为原子句能够将核心事实从周围主题铺垫中剥离出来~\cite{chen2024densex,ref22_yan2025atomic}；但一旦句子脱离母段落孤立编码，极易引发人称代词与定冠词短语指代消解失败（例如孤立句\emph{“He later directed the sequel in 2004”}丧失主语实体指代）~\cite{ref09_xu2024recomp,ref15_liskavets2025cpc}。为以极低词元开销保留实体锚定，QACF-RAG 采用缩写感知的句子边界检测器（自动保护头衔称谓、姓名首字母缩写与小数点，并对超过 80 词的无标点网页列表进行切分），将每篇检索段落 $(t_{d}, p_{d}) \in \mathcal{D}_{q}$ 拆分为原始句子序列 $\{s_{d,1}, \dots, s_{d,n_{d}}\}$，并为每个候选句前置绑定带方括号的母文档标题锚点：
+将多句长文本块拆分为原子句能够将核心事实从周围主题铺垫中剥离出来~\cite{chen2024densex,ref22_yan2025atomic}；但一旦句子脱离母段落孤立编码，极易引发人称代词与定冠词短语指代消解失败（例如孤立句\emph{“He later directed the sequel in 2004”}丧失主语实体指代）~\cite{ref09_xu2024recomp,ref15_liskavets2025cpc}。为以极低词元开销保留实体锚定，QACF-RAG 采用缩写感知的句子边界检测器（自动保护头衔称谓、姓名首字母缩写与小数点，并对超过 85 词的无标点网页列表进行切分），将每篇检索段落 $(t_{d}, p_{d}) \in \mathcal{D}_{q}$ 拆分为原始句子序列 $\{s_{d,1}, \dots, s_{d,n_{d}}\}$，并为每个候选句前置绑定带方括号的母文档标题锚点：
 \begin{equation}\label{eq:title_anchor}
     \tilde{s}_{i} = \texttt{[}\, t_{d(i)} \,\texttt{]}\;\, s_{i}, \quad i \in \{1, 2, \dots, M\},
 \end{equation}
@@ -124,7 +124,7 @@
     \begin{equation}\label{eq:lex_salience}
         \widehat{\mathrm{Lex}}(q, \tilde{s}_{i}) = \eta \, \widehat{\mathrm{BM25}}(q, \tilde{s}_{i}) + (1 - \eta)\, \mathrm{Cov}(q, \tilde{s}_{i}), \quad \eta = 0.70.
     \end{equation}
-    \item \textbf{轻量级双编码器稠密嵌入：}利用 BGE 通用嵌入套件中参数量仅 33M 的英文双编码器（\texttt{bge-\allowbreak small-\allowbreak en-\allowbreak v1.5}~\cite{ref23_xiao2024cpack}，维度 $d_{e} = 384$）通过单次 FP16 批处理将 $[q, \tilde{s}_{1}, \dots, \tilde{s}_{M}]$ 编码为 $\ell_{2}$ 单位球面向量 $\mathbf{e}_{q}, \mathbf{e}_{1}, \dots, \mathbf{e}_{M} \in \mathbb{S}^{d_{e}-1}$。尤为关键的是，这组向量将在模块 2 中被\emph{直接零开销复用}于余弦去重矩阵计算，不增加任何额外神经网络推理开销。
+    \item \textbf{轻量级双编码器稠密嵌入：}利用 BAAI BGE 开源通用嵌入模型族中参数量仅 33M 的英文双编码器（\texttt{bge-\allowbreak small-\allowbreak en-\allowbreak v1.5}~\cite{ref23_xiao2024cpack,ref24_chen2024m3embedding}，维度 $d_{e} = 384$）通过单次 FP16 批处理将 $[q, \tilde{s}_{1}, \dots, \tilde{s}_{M}]$ 编码为 $\ell_{2}$ 单位球面向量 $\mathbf{e}_{q}, \mathbf{e}_{1}, \dots, \mathbf{e}_{M} \in \mathbb{S}^{d_{e}-1}$。尤为关键的是，这组向量将在模块 2 中被\emph{直接零开销复用}于余弦去重矩阵计算，不增加任何额外神经网络推理开销。
 \end{enumerate}
 
 当 $M > K_{p}$（默认 $K_{p} = 16$）时，QACF-RAG 设定自适应单通道上限 $K_{p}(M) = \min\!\big(K_{p},\, \max(10, \lfloor 0.44 M + 0.5 \rfloor)\big)$，取词汇与稠密前 $K_{p}(M)$ 候选的并集，并并入前 5 个预打分锚点句（$0.65\langle \mathbf{e}_{q}, \mathbf{e}_{i}\rangle_{+} + 0.35\widehat{\mathrm{Lex}}_{i}$）的同段落 $\pm 1$ 相邻句集合 $\mathcal{N}_{\pm 1}(q)$，以及归一化文档标题 $t_{d(i)} \notin q$ 在前 4 个预打分锚点句正文中满足完整词边界匹配（排除常见三字母普通英文词歧义）的潜在桥接候选句集合 $\mathcal{B}_{0}(q)$：
@@ -134,7 +134,7 @@
 在送入 FP16 交叉编码器微批推理前，进一步按序列长度排序以消除张量填充冗余，从而在完整保护多跳桥接候选句的前提下将交叉编码前向计算削减 $45\%\text{--}55\%$。
 
 \subsubsection{段落上下文校准双信号融合与跨文档实体桥接传播}
-对于短名单中的每个候选句 $\tilde{s}_{i} \in \mathcal{S}_{q}^{\mathrm{short}}$，BGE 交叉编码器 $f_{\mathrm{cross}}(q, \tilde{s}_{i})$（\texttt{bge-\allowbreak reranker-\allowbreak base}~\cite{ref23_xiao2024cpack}）输出经 Sigmoid 校准的深层语义相关性概率 $p_{\mathrm{ce}}(q, \tilde{s}_{i}) = \sigma(f_{\mathrm{cross}}(q, \tilde{s}_{i})) \in (0, 1)$（短名单外置 $p_{\mathrm{ce}} = 0$）。考虑到高相关段落中的完整事实往往跨越相邻两句分布~\cite{ref15_liskavets2025cpc}，我们在不额外运行段落级重排模型的前提下，直接提取零开销母段落相干先验 $p_{\mathrm{doc}}(d) = \max_{\tilde{s}_{k} \in \mathcal{S}_{q}^{\mathrm{short}},\, d(k)=d} p_{\mathrm{ce}}(q, \tilde{s}_{k})$，构造段落校准语义分 $\tilde{p}_{\mathrm{sem}}(q, \tilde{s}_{i}) = 0.80\,p_{\mathrm{ce}}(q, \tilde{s}_{i}) + 0.20\,p_{\mathrm{doc}}(d(i))$（赋予单句精细判别 $80\%$ 主导权重与母文档一致性 $20\%$ 先验权重）。同时，为防止仅共享常见表层词的跑题干扰句虚增词汇得分，引入语义合理性门控 $g_{\mathrm{sem}}(\tilde{s}_{i}) = \operatorname{clip}(4\tilde{p}_{\mathrm{sem}}(q, \tilde{s}_{i}),\, 0.15,\, 1)$ 对词汇显著度进行调制：
+对于短名单中的每个候选句 $\tilde{s}_{i} \in \mathcal{S}_{q}^{\mathrm{short}}$，开源 BGE 交叉编码器 $f_{\mathrm{cross}}(q, \tilde{s}_{i})$（\texttt{bge-\allowbreak reranker-\allowbreak base}~\cite{ref23_xiao2024cpack,ref24_chen2024m3embedding}）输出经 Sigmoid 校准的深层语义相关性概率 $p_{\mathrm{ce}}(q, \tilde{s}_{i}) = \sigma(f_{\mathrm{cross}}(q, \tilde{s}_{i})) \in (0, 1)$（短名单外置 $p_{\mathrm{ce}} = 0$）。考虑到高相关段落中的完整事实往往跨越相邻两句分布~\cite{ref15_liskavets2025cpc}，我们在不额外运行段落级重排模型的前提下，直接提取零开销母段落相干先验 $p_{\mathrm{doc}}(d) = \max_{\tilde{s}_{k} \in \mathcal{S}_{q}^{\mathrm{short}},\, d(k)=d} p_{\mathrm{ce}}(q, \tilde{s}_{k})$，构造段落校准语义分 $\tilde{p}_{\mathrm{sem}}(q, \tilde{s}_{i}) = 0.80\,p_{\mathrm{ce}}(q, \tilde{s}_{i}) + 0.20\,p_{\mathrm{doc}}(d(i))$（赋予单句精细判别 $80\%$ 主导权重与母文档一致性 $20\%$ 先验权重）。同时，为防止仅共享常见表层词的跑题干扰句虚增词汇得分，引入语义合理性门控 $g_{\mathrm{sem}}(\tilde{s}_{i}) = \operatorname{clip}(4\tilde{p}_{\mathrm{sem}}(q, \tilde{s}_{i}),\, 0.15,\, 1)$ 对词汇显著度进行调制：
 \begin{equation}\label{eq:dual_rel}
     r_{0}(q, \tilde{s}_{i}) = \alpha \cdot \tilde{p}_{\mathrm{sem}}(q, \tilde{s}_{i}) + (1 - \alpha) \cdot g_{\mathrm{sem}}(\tilde{s}_{i})\,\widehat{\mathrm{Lex}}(q, \tilde{s}_{i}), \quad \alpha \in (0, 1].
 \end{equation}
@@ -183,7 +183,7 @@
 \end{PropositionCN}
 
 \begin{proof}
-注记该上界对所有经动态阈值门控准入的选择步（尤其是满足 $|\mathcal{C}| \ge N_{\min} = 3$ 后的全部步骤）严格成立。结论（i）由 $\chi_{ij} = 0$ 且 $\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) \le \theta_{\mathrm{cross}}$ 时 $[(\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) - \theta_{ij})/(1 - \theta_{ij})]_{+} = 0$ 直接得证。对任意满足 $\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) > \theta_{ij}$ 的句对，准入条件要求 $\mathrm{Rel}(q, \tilde{s}_{i}) - \beta (\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) - \theta_{ij})/(1 - \theta_{ij}) \ge \tau_{\mathrm{dyn}}(q)$，移项整理即得式~\eqref{eq:sim_bound}。若令 $\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) = 1$，则要求 $\theta_{ij} + (1 - \theta_{ij})(\mathrm{Rel}_{i} - \tau_{\mathrm{dyn}})/\beta \ge 1$，这在 $\beta > \mathrm{Rel}(q, \tilde{s}_{i}) - \tau_{\mathrm{dyn}}(q)$ 时不可能成立，证毕。
+注记该上界在满足 $|\mathcal{C}| \ge N_{\min} = 3$ 后的每一步经动态阈值门控准入的贪心选择步严格成立（为维护句法完整性而确定性附带的句尾未完结从句不计入独立门控步）。结论（i）由 $\chi_{ij} = 0$ 且 $\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) \le \theta_{\mathrm{cross}}$ 时 $[(\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) - \theta_{ij})/(1 - \theta_{ij})]_{+} = 0$ 直接得证。对任意满足 $\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) > \theta_{ij}$ 的句对，准入条件要求 $\mathrm{Rel}(q, \tilde{s}_{i}) - \beta (\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) - \theta_{ij})/(1 - \theta_{ij}) \ge \tau_{\mathrm{dyn}}(q)$，移项整理即得式~\eqref{eq:sim_bound}。若令 $\cos(\mathbf{e}_{i}, \mathbf{e}_{j}) = 1$，则要求 $\theta_{ij} + (1 - \theta_{ij})(\mathrm{Rel}_{i} - \tau_{\mathrm{dyn}})/\beta \ge 1$，这在 $\beta > \mathrm{Rel}(q, \tilde{s}_{i}) - \tau_{\mathrm{dyn}}(q)$ 时不可能成立，证毕。
 \end{proof}
 
 \subsection{查询复杂度动态预算与段落归组 U 型双边界锚定}\label{sec:method_budget}
@@ -194,7 +194,7 @@
     \tau_{\mathrm{dyn}}(q) &= \gamma_{0}\big(1 - \lambda_{c}\tilde{\psi}(q)\big)\mathrm{Rel}_{\max}(q), \label{eq:tau_dyn} \\
     B_{\mathrm{dyn}}(q) &= \min\!\Big(B_{\max},\; \max\!\big(310,\; (\rho_{0} + \kappa_{c}\tilde{\psi}(q))T_{\mathrm{body}}\big)\Big), \label{eq:b_dyn}
 \end{align}
-其中 $\gamma_{0} \in (0, 1)$，$\lambda_{c} = 0.45$，$\rho_{0} = 0.33$，$\kappa_{c} = 0.12$，$B_{\max} = 740$，且 $T_{\mathrm{body}} = \sum_{d=1}^{K} |\mathcal{T}(p_{d})|$ 表示未压缩检索段落正文的总词元数。一旦已选句数满足 $|\mathcal{C}| \ge N_{\min} = 3$，且出现 $\mathrm{Gain}(\tilde{s}^{(t)} \mid q, \mathcal{C}_{t-1}) < \tau_{\mathrm{dyn}}(q)$、$|\mathcal{C}| \ge N_{\max} = 15$ 或累计词元超出 $B_{\mathrm{dyn}}(q)$ 中的任意条件，贪心选择即自动终止。
+其中 $\gamma_{0} \in (0, 1)$，$\lambda_{c} = 0.45$，$\rho_{0} = 0.33$，$\kappa_{c} = 0.12$，$B_{\max} = 740$，且 $T_{\mathrm{body}} \approx \sum_{i=1}^{M} \max(4, |\mathcal{T}(\tilde{s}_{i})| - 4)$ 通过扣除每句约 $4$ 词元的方括号标题锚点直接估计未压缩检索段落正文总词元数。一旦已选句数满足 $|\mathcal{C}| \ge N_{\min} = 3$，且出现 $\mathrm{Gain}(\tilde{s}^{(t)} \mid q, \mathcal{C}_{t-1}) < \tau_{\mathrm{dyn}}(q)$、$|\mathcal{C}| \ge N_{\max} = 15$ 或累计词元超出 $B_{\mathrm{dyn}}(q)$ 中的任意条件，贪心选择即自动终止。
 
 \subsubsection{按段落归组的 U 型首因-近因话语块双边界锚定}
 若将筛选出的句子按任意交错顺序直接拼接，不仅会割裂同段落内部的代词共指链条，还会因反复输出相同的方括号标题而浪费词元~\cite{ref10_hwang2025exit}。为此，QACF-RAG 首先将入选句集合 $\mathcal{C}$ 按所属母段落 $d$ 归组，组内恢复自然阅读顺序以拼接成连贯的精炼话语块 $B_{g} = \text{``}[t_{d_{g}}]\ s_{d_{g}, i_{1}}\ s_{d_{g}, i_{2}} \dots\text{''}$，并按各母段落首次入选轮次（即最高边际效用）排序为 $B_{1}, B_{2}, \dots, B_{G}$。随后，为充分契合 1.5B--7B SLM 的首因与近因注意力汇聚（Attention Sinks）特性~\cite{ref27_liu2024lostinmiddle,ref30_gao2026uniah}，QACF-RAG 施加确定性双边界置换算子 $\pi_{\mathrm{U}}$：
@@ -244,5 +244,5 @@
 \end{PropositionCN}
 
 \begin{proof}
-净延迟收益函数 $\Delta T(T_{\mathrm{full}}) = C_{\mathrm{SLM}}(T_{\mathrm{full}}) - C_{\mathrm{SLM}}(\rho T_{\mathrm{full}}) - T_{\mathrm{comp}}$ 展开后为严格凸二次多项式 $(1 - \rho^{2})c_{2} T_{\mathrm{full}}^{2} + \big((1 - \rho)c_{1} - \kappa_{\mathrm{enc}}\big)T_{\mathrm{full}} - \tau_{0}$。由于二次项系数 $(1 - \rho^{2})c_{2} > 0$ 且常数项 $-\tau_{0} < 0$，由笛卡尔符号法则可知其在正半轴存在唯一正实根 $T_{\mathrm{crit}}$（即式~\eqref{eq:t_crit}）；当 $T_{\mathrm{full}} > T_{\mathrm{crit}}$ 时恒有 $\Delta T(T_{\mathrm{full}}) > 0$ 且净收益按 $\Omega((1-\rho^{2})T_{\mathrm{full}}^{2})$ 二次方加速扩大。实测表明 QACF-RAG 总精炼算力低于 $0.30$~TFLOPs——比 EXIT（35.44~TFLOPs~\cite{ref10_hwang2025exit}）轻量逾 $115\times$，比 LongLLMLingua（46.39~TFLOPs~\cite{ref07_jiang2024longllmlingua}）轻量逾 $150\times$——在 Apple M6 上临界长度仅约 $T_{\mathrm{crit}} \approx 420$~词元，对标准 1,050--2,200 词元 RAG 上下文可削减 $(1 - \rho^{2}) \approx 87\%\text{--}94\%$ 的预填充自注意力浮点开销。
+净延迟收益函数 $\Delta T(T_{\mathrm{full}}) = C_{\mathrm{SLM}}(T_{\mathrm{full}}) - C_{\mathrm{SLM}}(\rho T_{\mathrm{full}}) - T_{\mathrm{comp}}$ 展开后为严格凸二次多项式 $(1 - \rho^{2})c_{2} T_{\mathrm{full}}^{2} + \big((1 - \rho)c_{1} - \kappa_{\mathrm{enc}}\big)T_{\mathrm{full}} - \tau_{0}$。由于二次项系数 $(1 - \rho^{2})c_{2} > 0$ 且常数项 $-\tau_{0} < 0$，由笛卡尔符号法则可知其在正半轴存在唯一正实根 $T_{\mathrm{crit}}$（即式~\eqref{eq:t_crit}）；当 $T_{\mathrm{full}} > T_{\mathrm{crit}}$ 时恒有 $\Delta T(T_{\mathrm{full}}) > 0$ 且净收益按 $\Omega((1-\rho^{2})T_{\mathrm{full}}^{2})$ 二次方加速扩大。实测表明 QACF-RAG 总精炼算力低于 $0.30$~TFLOPs——比 EXIT（35.44~TFLOPs~\cite{ref10_hwang2025exit}）轻量逾 $115\times$，比 LongLLMLingua~\cite{ref07_jiang2024longllmlingua}（据~\cite{ref10_hwang2025exit} 实测为 46.39~TFLOPs）轻量逾 $150\times$——在 Apple M6 上临界长度仅约 $T_{\mathrm{crit}} \approx 420$~词元，对标准 1,050--2,200 词元 RAG 上下文可削减 $(1 - \rho^{2}) \approx 87\%\text{--}94\%$ 的预填充自注意力浮点开销。
 \end{proof}

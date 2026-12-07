@@ -20,7 +20,7 @@ class QACFConfig:
     lex_congruence_tau: float = 0.50   # Content-token Jaccard threshold for cross-passage fact congruence
     bridge_weight: float = 0.38        # Cross-document entity-bridge propagation weight
     discourse_eta: float = 0.22        # Intra-passage local ±1 discourse neighbor smoothing weight
-    gamma_0: float = 0.10              # Base relative dynamic stopping threshold ratio
+    gamma_0: float = 0.18              # Dev-calibrated base relative dynamic stopping threshold ratio
     lambda_c: float = 0.45             # Query-complexity & dispersion relaxation coefficient
     shortlist_kp: int = 16             # Hybrid BM25 U Bi-Encoder pre-filter top-Kp per channel
     min_sentences: int = 3             # Minimum retained evidence sentences (when available)

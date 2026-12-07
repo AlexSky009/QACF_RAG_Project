@@ -96,6 +96,15 @@ class DualSignalFeatureExtractor:
             self.cross_encoder.predict(sorted_pairs, batch_size=batch_size, show_progress_bar=False),
             dtype=np.float32,
         )
+        act_fn = getattr(
+            self.cross_encoder,
+            "activation_fn",
+            getattr(self.cross_encoder, "default_activation_function", None),
+        )
+        if not isinstance(act_fn, torch.nn.Sigmoid) and (
+            np.any(sorted_preds < 0.0) or np.any(sorted_preds > 1.0)
+        ):
+            sorted_preds = (1.0 / (1.0 + np.exp(-np.clip(sorted_preds, -40.0, 40.0)))).astype(np.float32)
         out = np.empty(n, dtype=np.float32)
         for pos, orig_idx in enumerate(order):
             out[orig_idx] = sorted_preds[pos]

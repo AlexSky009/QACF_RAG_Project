@@ -72,7 +72,7 @@ QACF_RAG_Project/
 │   ├── tables/                                # CSV & JSON summary tables (main 9 baselines, 9 ablations, ±15% priors, 4 SLMs, Pareto)
 │   ├── predictions/                           # Per-sample JSONL prediction logs across all runs
 │   └── logs/                                  # Execution logs & Dev hyperparameter calibration results
-├── 05_Paper_LaTeX_Applied_Sciences/           # MDPI Applied Sciences v6.5e LaTeX source (EN & CN, 73 verified refs), vector figures, & PDFs
+├── 05_Paper_LaTeX_Applied_Sciences/           # MDPI Applied Sciences v6.5e LaTeX source (EN & CN, 76 verified refs), vector figures, & PDFs
 └── 06_Exported_PDF_Deliverables/              # Final compiled English & Chinese PDFs + Cover Letter
 ```
 

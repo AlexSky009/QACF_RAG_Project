@@ -26,7 +26,7 @@
    - `predictions/`: Per-sample JSONL prediction logs across all benchmarks, 9 baselines, 9 ablations, prior perturbations, Pareto sweeps, and 4 quantized SLMs.
    - `logs/`: `full_experiment_execution.log`, `dev_hyperparameter_calibration.json` (`N=300` Dev calibration: $\alpha=0.75, \beta=0.35, \gamma_0=0.18$), and `coresident_memory_profile.json`.
 6. **`05_Paper_LaTeX_Applied_Sciences/` & `06_Exported_PDF_Deliverables/`**  
-   - `main.pdf`: English manuscript formatted strictly with official MDPI *Applied Sciences* `Definitions/mdpi.cls` (`v6.5e`, line-numbered `submit` mode, zero `Overfull \hbox`, **73 CrossRef/OpenAlex-verified ACS references** in strict `1..73` order of first appearance).
+   - `main.pdf`: English manuscript formatted strictly with official MDPI *Applied Sciences* `Definitions/mdpi.cls` (`v6.5e`, line-numbered `submit` mode, zero `Overfull \hbox`, **76 CrossRef/OpenAlex-verified ACS references** in strict `1..76` order of first appearance).
    - `main_cn.pdf`: Complete Chinese manuscript compiled via `XeLaTeX` with localized vector figures and 1-to-1 mathematical/experimental parity.
    - `Cover_Letter.pdf` & `Applied_Sciences_QACF_RAG_LaTeX_Submission.zip`: Clean, ready-to-upload MDPI SuSy submission package.
 
